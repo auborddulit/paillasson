@@ -1,3 +1,5 @@
+import java.security.KeyStore
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -31,7 +33,7 @@ android {
                 // Sans KEY_ALIAS, on prend la première clé du fichier : on peut donc réutiliser
                 // le même .jks que les autres apps.
                 keyAlias = System.getenv("KEY_ALIAS")?.takeIf { it.isNotBlank() }
-                    ?: java.security.KeyStore.getInstance(keystoreFile, keystorePassword.toCharArray())
+                    ?: KeyStore.getInstance(keystoreFile, keystorePassword.toCharArray())
                         .aliases().nextElement()
                 keyPassword = System.getenv("KEY_PASSWORD")?.takeIf { it.isNotBlank() } ?: keystorePassword
             }
