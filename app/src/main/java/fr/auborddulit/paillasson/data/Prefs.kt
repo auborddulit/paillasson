@@ -113,16 +113,39 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("mono_fallback", true)
         set(v) = edit { putBoolean("mono_fallback", v) }
 
-    /** Icônes choisies à la main : clé d'activité → nom du dessin dans le pack. */
-    fun overrides(): Map<String, String> {
-        val o = JSONObject(sp.getString(KEY_OVERRIDES, null) ?: "{}")
+    // ------------------------------------------------------------------ apps (clé = "package/classe")
+
+    /**
+     * Icônes choisies à la main : clé d'activité → choix.
+     * Choix : "pack:<dessin>" (pack actuel), "system" (icône d'origine), "file:<fichier>" (image).
+     */
+    fun overrides(): Map<String, String> = readMap(KEY_OVERRIDES)
+
+    fun setOverride(key: String, choice: String?) = writeMap(KEY_OVERRIDES, key, choice)
+
+    /** Noms choisis à la main : clé d'activité → nom affiché. */
+    fun labels(): Map<String, String> = readMap(KEY_LABELS)
+
+    fun setLabel(key: String, label: String?) = writeMap(KEY_LABELS, key, label?.trim()?.takeIf { it.isNotEmpty() })
+
+    /** Apps masquées (tiroir et accueil). */
+    fun hiddenApps(): Set<String> = sp.getStringSet(KEY_HIDDEN, null)?.toSet() ?: emptySet()
+
+    fun setHidden(key: String, hidden: Boolean) {
+        val set = hiddenApps().toMutableSet()
+        if (hidden) set.add(key) else set.remove(key)
+        edit { putStringSet(KEY_HIDDEN, set) }
+    }
+
+    private fun readMap(prefKey: String): Map<String, String> {
+        val o = JSONObject(sp.getString(prefKey, null) ?: "{}")
         return o.keys().asSequence().associateWith { o.getString(it) }
     }
 
-    fun setOverride(key: String, drawable: String?) {
-        val o = JSONObject(sp.getString(KEY_OVERRIDES, null) ?: "{}")
-        if (drawable == null) o.remove(key) else o.put(key, drawable)
-        edit { putString(KEY_OVERRIDES, o.toString()) }
+    private fun writeMap(prefKey: String, key: String, value: String?) {
+        val o = JSONObject(sp.getString(prefKey, null) ?: "{}")
+        if (value == null) o.remove(key) else o.put(key, value)
+        edit { putString(prefKey, o.toString()) }
     }
 
     var firstRunDone: Boolean
@@ -132,5 +155,7 @@ class Prefs(context: Context) {
     private companion object {
         const val KEY_VERSION = "version"
         const val KEY_OVERRIDES = "icon_overrides"
+        const val KEY_LABELS = "app_labels"
+        const val KEY_HIDDEN = "hidden_apps"
     }
 }

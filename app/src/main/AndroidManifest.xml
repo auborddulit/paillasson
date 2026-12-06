@@ -55,6 +55,36 @@
             android:exported="false"
             android:label="@string/widget_picker_title" />
 
+        <activity
+            android:name=".settings.HiddenAppsActivity"
+            android:exported="false"
+            android:label="Apps masquées" />
+
+        <activity
+            android:name=".icons.EditAppActivity"
+            android:exported="false"
+            android:label="Modifier"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".icons.IconPickerActivity"
+            android:exported="false"
+            android:label="Choisir une icône"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- « Ajouter à l'écran d'accueil » demandé par une app : sans fenêtre, posé directement -->
+        <activity
+            android:name=".pinning.PinRequestActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Paillasson.Translucent">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+                <action android:name="android.content.pm.action.CONFIRM_PIN_APPWIDGET" />
+            </intent-filter>
+        </activity>
+
         <!-- Double-tap pour verrouiller (et volet des notifications) -->
         <service
             android:name=".system.LockService"

@@ -3,13 +3,17 @@ package fr.auborddulit.paillasson.icons
 import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
 import android.content.res.Resources
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Process
@@ -18,6 +22,7 @@ import android.util.LruCache
 import fr.auborddulit.paillasson.core.key
 import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.data.Prefs
+import java.io.File
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
@@ -77,10 +82,51 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
     }
 
     private fun compute(info: LauncherActivityInfo): Drawable {
-        val comp = info.componentName
-        val name = overrides[comp.key()] ?: appFilter[comp.key()] ?: appFilterByPackage[comp.packageName]
-        var d = name?.let { packDrawable(it) } ?: fallback(info)
+        val choice = overrides[info.componentName.key()]
+        var d = (if (choice != null) forChoice(info, choice) else null) ?: autoIcon(info)
         if (info.user != Process.myUserHandle()) d = pm.getUserBadgedIcon(d, info.user)
+        return d
+    }
+
+    /** Icône automatique : celle du pack si elle existe, sinon celle de l'app. */
+    private fun autoIcon(info: LauncherActivityInfo): Drawable {
+        val comp = info.componentName
+        val name = appFilter[comp.key()] ?: appFilterByPackage[comp.packageName]
+        return name?.let { packDrawable(it) } ?: fallback(info)
+    }
+
+    /**
+     * Icône d'un choix fait à la main (voir [Prefs.overrides]) ; null si le choix
+     * ne donne plus rien (dessin absent du pack, image effacée).
+     */
+    private fun forChoice(info: LauncherActivityInfo, choice: String): Drawable? = when {
+        choice == CHOICE_SYSTEM -> info.getIcon(context.resources.displayMetrics.densityDpi)
+        choice.startsWith(PREFIX_FILE) -> fileIcon(choice.removePrefix(PREFIX_FILE))
+        choice.startsWith(PREFIX_PACK) -> packDrawable(choice.removePrefix(PREFIX_PACK))
+        else -> packDrawable(choice)
+    }
+
+    /** Aperçu d'un choix (écran « Modifier ») ; null = icône automatique. */
+    fun preview(app: AppEntry, choice: String?): Drawable =
+        (if (choice != null) forChoice(app.info, choice) else null) ?: autoIcon(app.info)
+
+    private fun fileIcon(name: String): Drawable? {
+        val f = File(iconsDir(context), name)
+        if (!f.exists()) return null
+        return BitmapFactory.decodeFile(f.path)?.let { BitmapDrawable(context.resources, it) }
+    }
+
+    /** Icône d'un raccourci épinglé (fournie par l'app). */
+    fun shortcutIcon(shortcut: ShortcutInfo): Drawable? {
+        val key = "shortcut:" + shortcut.`package` + "/" + shortcut.id
+        cache.get(key)?.let { return it }
+        val la = context.getSystemService(LauncherApps::class.java)
+        val d = try {
+            la.getShortcutIconDrawable(shortcut, context.resources.displayMetrics.densityDpi)
+        } catch (e: Exception) {
+            null
+        } ?: return null
+        cache.put(key, d)
         return d
     }
 
@@ -179,8 +225,14 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
             .sortedBy { it.second.lowercase() }
     }
 
-    private companion object {
-        const val TAG = "Paillasson"
+    companion object {
+        private const val TAG = "Paillasson"
+        const val CHOICE_SYSTEM = "system"
+        const val PREFIX_PACK = "pack:"
+        const val PREFIX_FILE = "file:"
+
+        /** Images choisies dans la galerie, copiées dans les fichiers de l'app. */
+        fun iconsDir(context: Context): File = File(context.filesDir, "icons").apply { mkdirs() }
     }
 }
 

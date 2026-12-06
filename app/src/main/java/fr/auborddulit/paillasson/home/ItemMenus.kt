@@ -2,14 +2,11 @@ package fr.auborddulit.paillasson.home
 
 import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.graphics.Rect
-import android.net.Uri
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.PopupMenu
 import androidx.annotation.DrawableRes
-import fr.auborddulit.paillasson.R
 import fr.auborddulit.paillasson.core.sized
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.AppEntry
@@ -30,17 +27,10 @@ class ItemMenus(
     private fun themed(): Context = Themes.wrap(activity, prefs)
 
     /**
-     * Menu d'une app : ses raccourcis (Ouvrir le panier, conversations…), puis les actions.
-     * [editable] = false (accueil verrouillé) : ni « Ajouter à l'accueil » ni « Retirer ».
+     * Menu d'une app : ses raccourcis (Ouvrir le panier, conversations…), puis [actions]
+     * (préparées par l'accueil : elles dépendent de l'endroit et du verrouillage).
      */
-    fun showApp(
-        anchor: View,
-        app: AppEntry,
-        onHome: Boolean,
-        editable: Boolean,
-        onAddToHome: () -> Unit,
-        onRemove: () -> Unit,
-    ) {
+    fun showApp(anchor: View, app: AppEntry, actions: List<MenuEntry>) {
         val ctx = themed()
         val popup = PopupMenu(ctx, anchor)
         popup.setForceShowIcon(true)
@@ -57,25 +47,6 @@ class ItemMenus(
                     activity.toast("Raccourci indisponible")
                 }
                 true
-            }
-        }
-        val actions = buildList<MenuEntry> {
-            if (!onHome && editable) add(MenuEntry("Ajouter à l'accueil", R.drawable.ic_menu_add_home, onAddToHome))
-            add(
-                MenuEntry("Infos de l'appli", R.drawable.ic_menu_info) {
-                    repo.launcherApps.startAppDetailsActivity(app.component, app.user, null, null)
-                },
-            )
-            if (onHome) {
-                if (editable) add(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove, onRemove))
-            } else {
-                add(
-                    MenuEntry("Désinstaller", R.drawable.ic_menu_uninstall) {
-                        activity.startActivity(
-                            Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null)),
-                        )
-                    },
-                )
             }
         }
         addAll(ctx, popup, actions)

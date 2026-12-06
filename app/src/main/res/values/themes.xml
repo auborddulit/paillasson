@@ -40,6 +40,11 @@
         <item name="android:windowBackground">@android:color/system_neutral1_10</item>
     </style>
 
+    <!-- Écran sans fenêtre (épinglage) : rien ne s'affiche par-dessus l'app qui demande -->
+    <style name="Theme.Paillasson.Translucent" parent="@android:style/Theme.Translucent.NoTitleBar">
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+
     <!-- Accueil : fond d'écran (y compris animé) visible, barres système transparentes -->
     <style name="Theme.Paillasson.Home" parent="@android:style/Theme.DeviceDefault.Wallpaper.NoTitleBar">
         <item name="android:windowBackground">@android:color/transparent</item>

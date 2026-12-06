@@ -61,6 +61,7 @@ class SettingsActivity : Activity() {
         slider("Hauteur des lignes", 60, 160, prefs.drawerRowHeight, " %") { prefs.drawerRowHeight = it }
         toggle("Afficher le nom des apps", prefs.drawerLabels) { prefs.drawerLabels = it }
         slider("Taille du texte", 8, 18, prefs.drawerLabelSize, " sp") { prefs.drawerLabelSize = it }
+        button("Apps masquées…") { startActivity(Intent(this, HiddenAppsActivity::class.java)) }
         colorRow()
         slider("Opacité du fond", 0, 100, prefs.drawerBgOpacity, " %") { prefs.drawerBgOpacity = it }
 

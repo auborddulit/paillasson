@@ -1,16 +1,18 @@
 package fr.auborddulit.paillasson.data
 
 import android.content.ComponentName
+import android.content.Context
 import android.util.Log
 import fr.auborddulit.paillasson.core.Cell
+import fr.auborddulit.paillasson.core.GridMath
 import fr.auborddulit.paillasson.core.key
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 
-enum class ItemType { APP, WIDGET, DRAWER }
+enum class ItemType { APP, WIDGET, DRAWER, SHORTCUT }
 
-/** Un élément posé sur l'accueil : icône d'app, widget ou bouton tiroir. */
+/** Un élément posé sur l'accueil : icône d'app, widget, bouton tiroir ou raccourci épinglé. */
 class HomeItem(
     val id: Long,
     val type: ItemType,
@@ -20,23 +22,39 @@ class HomeItem(
     val widgetId: Int = -1,
     /** Fournisseur du widget, pour pouvoir le réactiver après une restauration. */
     val provider: ComponentName? = null,
+    /** Raccourci épinglé (« Ajouter à l'écran d'accueil » depuis une app). */
+    val shortcutPackage: String? = null,
+    val shortcutId: String? = null,
 )
 
-/** Disposition de l'accueil, enregistrée en JSON dans les fichiers de l'app. */
+/**
+ * Disposition de l'accueil, enregistrée en JSON dans les fichiers de l'app.
+ * Une seule instance pour toute l'app ([get]) : l'accueil et l'écran d'épinglage
+ * écrivent dans la même liste ; [revision] change à chaque enregistrement.
+ */
 class LayoutStore(private val file: File) {
     val items = mutableListOf<HomeItem>()
 
+    var revision = 0L
+        private set
+
     fun nextId(): Long = (items.maxOfOrNull { it.id } ?: 0L) + 1
+
+    /** Première place libre w × h, sans compter les éléments listés dans [ignore]. */
+    fun firstFree(w: Int, h: Int, cols: Int, rows: Int, ignore: (HomeItem) -> Boolean = { false }): Cell? =
+        GridMath.findFree(w, h, items.filterNot(ignore).map { it.cell }, cols, rows)
 
     fun load() {
         items.clear()
-        if (!file.exists()) return
-        try {
-            val arr = JSONObject(file.readText()).getJSONArray("items")
-            for (i in 0 until arr.length()) parse(arr.getJSONObject(i))?.let(items::add)
-        } catch (e: Exception) {
-            Log.w(TAG, "Disposition illisible", e)
+        if (file.exists()) {
+            try {
+                val arr = JSONObject(file.readText()).getJSONArray("items")
+                for (i in 0 until arr.length()) parse(arr.getJSONObject(i))?.let(items::add)
+            } catch (e: Exception) {
+                Log.w(TAG, "Disposition illisible", e)
+            }
         }
+        revision++
     }
 
     fun save() {
@@ -48,6 +66,7 @@ class LayoutStore(private val file: File) {
             file.writeText(tmp.readText())
             tmp.delete()
         }
+        revision++
     }
 
     private fun parse(o: JSONObject): HomeItem? {
@@ -55,6 +74,7 @@ class LayoutStore(private val file: File) {
             "app" -> ItemType.APP
             "widget" -> ItemType.WIDGET
             "drawer" -> ItemType.DRAWER
+            "shortcut" -> ItemType.SHORTCUT
             else -> return null
         }
         val cell = Cell(o.getInt("x"), o.getInt("y"), o.optInt("w", 1), o.optInt("h", 1))
@@ -68,6 +88,8 @@ class LayoutStore(private val file: File) {
             widgetId = o.optInt("widgetId", -1),
             provider = o.optString("provider").takeIf { it.isNotEmpty() }
                 ?.let { ComponentName.unflattenFromString(it) },
+            shortcutPackage = o.optString("package").takeIf { it.isNotEmpty() },
+            shortcutId = o.optString("shortcutId").takeIf { it.isNotEmpty() },
         )
     }
 
@@ -79,17 +101,28 @@ class LayoutStore(private val file: File) {
                 ItemType.APP -> "app"
                 ItemType.WIDGET -> "widget"
                 ItemType.DRAWER -> "drawer"
+                ItemType.SHORTCUT -> "shortcut"
             },
         )
         .put("x", it.cell.x).put("y", it.cell.y).put("w", it.cell.w).put("h", it.cell.h)
         .apply {
             it.component?.let { c -> put("component", c.key()) }
-            if (it.type == ItemType.APP) put("user", it.userSerial)
+            if (it.type == ItemType.APP || it.type == ItemType.SHORTCUT) put("user", it.userSerial)
             if (it.type == ItemType.WIDGET) put("widgetId", it.widgetId)
             it.provider?.let { p -> put("provider", p.key()) }
+            it.shortcutPackage?.let { p -> put("package", p) }
+            it.shortcutId?.let { s -> put("shortcutId", s) }
         }
 
-    private companion object {
-        const val TAG = "Paillasson"
+    companion object {
+        private const val TAG = "Paillasson"
+        private var instance: LayoutStore? = null
+
+        fun get(context: Context): LayoutStore = instance ?: LayoutStore(
+            File(context.applicationContext.filesDir, "layout.json"),
+        ).also {
+            it.load()
+            instance = it
+        }
     }
 }

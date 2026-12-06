@@ -6,7 +6,9 @@ import android.app.WallpaperManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -19,6 +21,7 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import fr.auborddulit.paillasson.core.Cell
 import fr.auborddulit.paillasson.core.GridMath
+import fr.auborddulit.paillasson.core.key
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.data.AppRepository
@@ -31,6 +34,7 @@ import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.home.ItemMenus
 import fr.auborddulit.paillasson.home.MenuEntry
 import fr.auborddulit.paillasson.home.WorkspaceView
+import fr.auborddulit.paillasson.icons.EditAppActivity
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.settings.SettingsActivity
 import fr.auborddulit.paillasson.system.LockService
@@ -39,7 +43,6 @@ import fr.auborddulit.paillasson.widgets.PaillassonWidgetHost
 import fr.auborddulit.paillasson.widgets.PaillassonWidgetView
 import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
-import java.io.File
 import kotlin.math.min
 
 /**
@@ -62,6 +65,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     private var apps: List<AppEntry> = emptyList()
     private var appliedVersion = Long.MIN_VALUE
+    private var appliedRevision = Long.MIN_VALUE
+    private var hidden: Set<String> = emptySet()
     private val widgetViews = HashMap<Int, PaillassonWidgetView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,7 +80,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         prefs = Prefs(this)
         repo = AppRepository(this)
         icons = IconProvider(this, prefs)
-        store = LayoutStore(File(filesDir, "layout.json")).also { it.load() }
+        store = LayoutStore.get(this)
         widgets = WidgetController(this, PaillassonWidgetHost(applicationContext), ::placeWidget)
         widgets.restore(savedInstanceState)
         menus = ItemMenus(this, repo, prefs)
@@ -133,6 +138,9 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         if (prefs.version != appliedVersion) {
             appliedVersion = prefs.version
             applyPrefs()
+        } else if (store.revision != appliedRevision) {
+            // Élément ajouté ailleurs (raccourci ou widget épinglé depuis une app).
+            rebuildWorkspace()
         }
         // Une seule page : fond d'écran centré.
         workspace.post {
@@ -211,9 +219,20 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     private fun reloadApps() {
-        apps = repo.loadAll()
-        drawer.setApps(apps)
+        hidden = prefs.hiddenApps()
+        apps = repo.loadAll(prefs.labels())
+        drawer.setApps(apps.filter { it.key !in hidden })
         rebuildWorkspace()
+    }
+
+    /** Une app masquée disparaît aussi de l'accueil ; sa case n'est pas comptée comme prise. */
+    private fun isHidden(item: HomeItem): Boolean =
+        item.type == ItemType.APP && item.component?.key() in hidden
+
+    /** Applique tout de suite un réglage changé depuis l'accueil (masquer une app…). */
+    private fun applyNow() {
+        appliedVersion = prefs.version
+        applyPrefs()
     }
 
     private fun rebuildWorkspace() {
@@ -224,6 +243,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         val placed = ArrayList<Cell>()
         var moved = false
         for (item in store.items) {
+            if (isHidden(item)) continue
             var cell = item.cell
             // Après un changement de grille, un élément qui ne rentre plus est replacé.
             if (!GridMath.isFree(cell, placed, cols, rows)) {
@@ -237,6 +257,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             placed += cell
         }
         if (moved) store.save()
+        appliedRevision = store.revision
     }
 
     private fun createView(item: HomeItem): View? {
@@ -248,9 +269,9 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                     label = app.label
                     setOnClickListener { launch(app, this) }
                     setOnLongClickListener {
-                        // Verrouillé : pas de déplacement, seulement les raccourcis de l'app.
+                        // Verrouillé : pas de déplacement, seulement le menu de l'app.
                         if (locked) {
-                            menus.showApp(this, app, onHome = true, editable = false, onAddToHome = {}, onRemove = {})
+                            menus.showApp(this, app, appActions(app, item))
                         } else {
                             workspace.startDrag(this, item, lastDownX, lastDownY)
                         }
@@ -265,6 +286,17 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                 setOnLongClickListener {
                     if (!locked) workspace.startDrag(this, item, lastDownX, lastDownY)
                     true
+                }
+            }
+            ItemType.SHORTCUT -> shortcutFor(item)?.let { sc ->
+                homeIcon().apply {
+                    icon = icons.shortcutIcon(sc) ?: getDrawable(android.R.drawable.sym_def_app_icon)
+                    label = (sc.shortLabel ?: sc.longLabel ?: "").toString()
+                    setOnClickListener { launchShortcut(sc, this) }
+                    setOnLongClickListener {
+                        if (!locked) workspace.startDrag(this, item, lastDownX, lastDownY)
+                        true
+                    }
                 }
             }
             ItemType.WIDGET -> widgets.infoFor(item.widgetId)?.let { info ->
@@ -285,6 +317,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         iconFraction = prefs.iconScale / 100f
         showLabel = prefs.homeLabels
         labelSizeSp = prefs.homeLabelSize.toFloat()
+    }
+
+    private fun shortcutFor(item: HomeItem): ShortcutInfo? {
+        val pkg = item.shortcutPackage ?: return null
+        val id = item.shortcutId ?: return null
+        val user = repo.userManager.getUserForSerialNumber(item.userSerial) ?: return null
+        return repo.pinnedShortcut(pkg, id, user)
     }
 
     private fun findApp(item: HomeItem): AppEntry? =
@@ -311,6 +350,52 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         }
     }
 
+    private fun launchShortcut(sc: ShortcutInfo, view: View) {
+        if (!sc.isEnabled) {
+            toast(sc.disabledMessage?.toString() ?: "Raccourci désactivé par l'app")
+            return
+        }
+        val bounds = Rect()
+        view.getGlobalVisibleRect(bounds)
+        val opts = ActivityOptions.makeScaleUpAnimation(view, 0, 0, view.width, view.height).toBundle()
+        try {
+            repo.launcherApps.startShortcut(sc, bounds, opts)
+        } catch (e: Exception) {
+            toast("Raccourci indisponible")
+        }
+    }
+
+    /**
+     * Actions du menu d'une app, selon l'endroit ([item] : sur l'accueil, null : dans le tiroir)
+     * et le verrouillage de l'accueil.
+     */
+    private fun appActions(app: AppEntry, item: HomeItem?): List<MenuEntry> = buildList {
+        val editable = !prefs.homeLocked
+        if (item == null && editable) add(MenuEntry("Ajouter à l'accueil", R.drawable.ic_menu_add_home) { addToHome(app) })
+        add(MenuEntry("Modifier", R.drawable.ic_menu_edit) { EditAppActivity.open(this@HomeActivity, app) })
+        if (item == null || editable) add(MenuEntry("Masquer", R.drawable.ic_menu_hide) { hideApp(app) })
+        add(
+            MenuEntry("Infos de l'appli", R.drawable.ic_menu_info) {
+                repo.launcherApps.startAppDetailsActivity(app.component, app.user, null, null)
+            },
+        )
+        if (item != null) {
+            if (editable) add(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) })
+        } else {
+            add(
+                MenuEntry("Désinstaller", R.drawable.ic_menu_uninstall) {
+                    startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null)))
+                },
+            )
+        }
+    }
+
+    private fun hideApp(app: AppEntry) {
+        prefs.setHidden(app.key, true)
+        applyNow()
+        toast("« ${app.label} » masquée — Réglages › Apps masquées pour la réafficher")
+    }
+
     private fun openDrawer() {
         exitResize()
         drawer.open()
@@ -323,7 +408,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     private fun occupied(except: HomeItem? = null): List<Cell> =
-        store.items.filter { it !== except }.map { it.cell }
+        store.items.filter { it !== except && !isHidden(it) }.map { it.cell }
 
     private fun addToHome(app: AppEntry) {
         val cell = GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows)
@@ -368,7 +453,19 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         }
         store.items.remove(item)
         store.save()
+        if (item.type == ItemType.SHORTCUT) unpinIfUnused(item)
         rebuildWorkspace()
+    }
+
+    /** Désépingle un raccourci retiré, s'il n'est plus nulle part sur l'accueil. */
+    private fun unpinIfUnused(removed: HomeItem) {
+        val pkg = removed.shortcutPackage ?: return
+        val user = repo.userManager.getUserForSerialNumber(removed.userSerial) ?: return
+        val keep = store.items
+            .filter { it.type == ItemType.SHORTCUT && it.shortcutPackage == pkg && it.userSerial == removed.userSerial }
+            .mapNotNull { it.shortcutId }
+            .distinct()
+        repo.keepPinned(pkg, keep, user)
     }
 
     private fun moveItem(item: HomeItem, target: Cell): Boolean {
@@ -376,6 +473,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         item.cell = target
         (viewFor(item)?.layoutParams as? WorkspaceView.LP)?.cell = target
         store.save()
+        appliedRevision = store.revision
         workspace.requestLayout()
         return true
     }
@@ -466,12 +564,11 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         }
         // Appui long sans bouger : menu de l'élément (ou cadre pour un widget).
         when (item.type) {
-            ItemType.APP -> findApp(item)?.let { app ->
-                menus.showApp(
-                    drag.view, app, onHome = true, editable = true,
-                    onAddToHome = {}, onRemove = { removeItem(item) },
-                )
-            }
+            ItemType.APP -> findApp(item)?.let { app -> menus.showApp(drag.view, app, appActions(app, item)) }
+            ItemType.SHORTCUT -> menus.show(
+                drag.view,
+                listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
+            )
             ItemType.WIDGET -> enterResize(item)
             ItemType.DRAWER -> menus.show(
                 drag.view,
@@ -485,10 +582,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private val drawerActions = object : DrawerView.Actions {
         override fun launch(app: AppEntry, view: AppIconView) = this@HomeActivity.launch(app, view)
 
-        override fun showMenu(app: AppEntry, view: AppIconView) = menus.showApp(
-            view, app, onHome = false, editable = !prefs.homeLocked,
-            onAddToHome = { addToHome(app) }, onRemove = {},
-        )
+        override fun showMenu(app: AppEntry, view: AppIconView) = menus.showApp(view, app, appActions(app, null))
     }
 
     // ------------------------------------------------------------------ apps installées / retirées
@@ -497,7 +591,11 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         override fun onPackageRemoved(packageName: String, user: UserHandle) {
             val serial = repo.serialOf(user)
             val removed = store.items.removeAll {
-                it.type == ItemType.APP && it.component?.packageName == packageName && it.userSerial == serial
+                it.userSerial == serial &&
+                    (
+                        (it.type == ItemType.APP && it.component?.packageName == packageName) ||
+                            (it.type == ItemType.SHORTCUT && it.shortcutPackage == packageName)
+                        )
             }
             if (removed) store.save()
             refresh(packageName)
