@@ -35,6 +35,9 @@ class DrawerView(
     interface Actions {
         fun launch(app: AppEntry, view: AppIconView)
         fun showMenu(app: AppEntry, view: AppIconView)
+
+        /** Appui long : glisser l'app vers l'accueil. false = impossible (accueil verrouillé). */
+        fun startDrag(app: AppEntry, view: AppIconView): Boolean
     }
 
     private val list = RecyclerView(context)
@@ -230,8 +233,9 @@ class DrawerView(
             v.label = app.label
             v.icon = icons.icon(app)
             v.setOnClickListener { actions.launch(app, v) }
+            // Appui long : on glisse vers l'accueil ; sans bouger, le menu s'ouvre au lâcher.
             v.setOnLongClickListener {
-                actions.showMenu(app, v)
+                if (!actions.startDrag(app, v)) actions.showMenu(app, v)
                 true
             }
         }

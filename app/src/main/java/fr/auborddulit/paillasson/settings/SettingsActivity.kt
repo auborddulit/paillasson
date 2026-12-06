@@ -1,6 +1,7 @@
 package fr.auborddulit.paillasson.settings
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -19,10 +20,15 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import fr.auborddulit.paillasson.core.dp
+import fr.auborddulit.paillasson.backup.BackupIo
 import fr.auborddulit.paillasson.core.dpi
+import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.Prefs
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.system.LockService
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Réglages, construits en code (peu d'options : pas besoin de layouts XML). */
 class SettingsActivity : Activity() {
@@ -83,6 +89,32 @@ class SettingsActivity : Activity() {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
+        section("Sauvegarde")
+        text(
+            "Accueil, réglages, noms, icônes choisies et apps masquées, dans un fichier .json " +
+                "(par exemple sur ton Nextcloud). Les images de la galerie n'y sont pas, et les widgets " +
+                "seront à réactiver d'une touche sur un autre téléphone.",
+        ).alpha = 0.8f
+        button("Exporter la configuration…") {
+            val day = SimpleDateFormat("yyyy-MM-dd", Locale.FRANCE).format(Date())
+            startActivityForResult(
+                Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/json")
+                    .putExtra(Intent.EXTRA_TITLE, "paillasson-$day.json"),
+                REQ_EXPORT,
+            )
+        }
+        button("Importer une configuration…") {
+            startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/json", "text/plain", "application/octet-stream")),
+                REQ_IMPORT,
+            )
+        }
+
         section("Système")
         button("Choisir Paillasson comme écran d'accueil") {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
@@ -105,6 +137,50 @@ class SettingsActivity : Activity() {
             "Verrouillage par double-tap : actif ✓"
         } else {
             "Verrouillage par double-tap : à autoriser (Accessibilité → « Paillasson — verrouillage »)"
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null) return
+        val io = BackupIo(this)
+        when (requestCode) {
+            REQ_EXPORT -> try {
+                io.export(uri)
+                toast("Configuration exportée")
+            } catch (e: Exception) {
+                toast("Export impossible : ${e.message}")
+            }
+            REQ_IMPORT -> {
+                val content = try {
+                    io.read(uri)
+                } catch (e: IllegalArgumentException) {
+                    toast(e.message ?: "Fichier illisible")
+                    return
+                } catch (e: Exception) {
+                    toast("Fichier illisible")
+                    return
+                }
+                val date = content.exported.replace('T', ' ').ifEmpty { "date inconnue" }
+                AlertDialog.Builder(this)
+                    .setTitle("Importer la sauvegarde ?")
+                    .setMessage("L'accueil et tous les réglages seront remplacés par ceux de la sauvegarde du $date.")
+                    .setPositiveButton("Remplacer") { _, _ ->
+                        val widgets = io.apply(content)
+                        toast(
+                            if (widgets > 0) {
+                                "Configuration importée : $widgets widget(s) à réactiver d'une touche sur l'accueil"
+                            } else {
+                                "Configuration importée"
+                            },
+                        )
+                        recreate()
+                    }
+                    .setNegativeButton("Annuler", null)
+                    .show()
+            }
         }
     }
 
@@ -231,5 +307,10 @@ class SettingsActivity : Activity() {
         }
         row.minimumHeight = dp(48f).toInt()
         col.addView(row)
+    }
+
+    private companion object {
+        const val REQ_EXPORT = 301
+        const val REQ_IMPORT = 302
     }
 }

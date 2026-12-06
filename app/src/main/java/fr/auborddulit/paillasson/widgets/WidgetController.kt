@@ -10,7 +10,7 @@ import android.util.Log
 
 /**
  * Ajout d'un widget, dans l'ordre imposé par Android :
- * choix → identifiant → autorisation (bind) → configuration éventuelle → placement.
+ * identifiant → autorisation (bind) → configuration éventuelle → placement.
  */
 class WidgetController(
     private val activity: Activity,
@@ -24,10 +24,6 @@ class WidgetController(
     private var pendingConfigure = true
 
     fun infoFor(id: Int): AppWidgetProviderInfo? = awm.getAppWidgetInfo(id)
-
-    fun pick() {
-        activity.startActivityForResult(Intent(activity, WidgetPickerActivity::class.java), REQ_PICK)
-    }
 
     /**
      * Ajoute un widget : identifiant, autorisation, puis configuration si [configure]
@@ -93,11 +89,9 @@ class WidgetController(
     }
 
     /** À appeler depuis onActivityResult ; renvoie true si le résultat concernait les widgets. */
+    @Suppress("UNUSED_PARAMETER")
     fun handleResult(requestCode: Int, resultCode: Int, data: Intent?): Boolean {
         when (requestCode) {
-            REQ_PICK -> {
-                if (resultCode == Activity.RESULT_OK) data?.let { infoFrom(it) }?.let { add(it) }
-            }
             REQ_BIND -> if (resultCode == Activity.RESULT_OK) configureOrComplete() else cancel()
             REQ_CONFIGURE -> if (resultCode == Activity.RESULT_OK) complete() else cancel()
             REQ_RECONFIGURE -> Unit
@@ -136,21 +130,12 @@ class WidgetController(
     }
 
     companion object {
-        const val EXTRA_INFO = "provider_info"
         private const val TAG = "Paillasson"
-        private const val REQ_PICK = 101
         private const val REQ_BIND = 102
         private const val REQ_CONFIGURE = 103
         private const val REQ_RECONFIGURE = 104
         private const val STATE_ID = "pending_widget_id"
         private const val STATE_INFO = "pending_widget_info"
         private const val STATE_CONFIGURE = "pending_widget_configure"
-
-        fun infoFrom(intent: Intent): AppWidgetProviderInfo? = if (Build.VERSION.SDK_INT >= 33) {
-            intent.getParcelableExtra(EXTRA_INFO, AppWidgetProviderInfo::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            intent.getParcelableExtra(EXTRA_INFO)
-        }
     }
 }

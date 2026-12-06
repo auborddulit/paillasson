@@ -65,4 +65,6 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")
 
     testImplementation("junit:junit:4.13.2")
+    // Vraie implémentation d'org.json pour les tests JVM (celle d'Android n'est qu'un bouchon)
+    testImplementation("org.json:json:20240303")
 }

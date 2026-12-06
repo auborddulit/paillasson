@@ -148,12 +148,34 @@ class Prefs(context: Context) {
         edit { putString(prefKey, o.toString()) }
     }
 
+    // ------------------------------------------------------------------ sauvegarde
+
+    /** Tous les réglages, pour la sauvegarde (sans les marqueurs internes). */
+    fun exportAll(): Map<String, Any?> = sp.all.filterKeys { it != KEY_VERSION && it != KEY_FIRST_RUN }
+
+    /** Remplace tous les réglages par ceux d'une sauvegarde. */
+    fun importAll(values: Map<String, Any>) {
+        val e = sp.edit().clear()
+        for ((k, v) in values) {
+            when (v) {
+                is Int -> e.putInt(k, v)
+                is Long -> e.putLong(k, v)
+                is Boolean -> e.putBoolean(k, v)
+                is Float -> e.putFloat(k, v)
+                is String -> e.putString(k, v)
+                is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
+            }
+        }
+        e.putBoolean(KEY_FIRST_RUN, true).putLong(KEY_VERSION, System.nanoTime()).commit()
+    }
+
     var firstRunDone: Boolean
-        get() = sp.getBoolean("first_run_done", false)
-        set(v) = edit { putBoolean("first_run_done", v) }
+        get() = sp.getBoolean(KEY_FIRST_RUN, false)
+        set(v) = edit { putBoolean(KEY_FIRST_RUN, v) }
 
     private companion object {
         const val KEY_VERSION = "version"
+        const val KEY_FIRST_RUN = "first_run_done"
         const val KEY_OVERRIDES = "icon_overrides"
         const val KEY_LABELS = "app_labels"
         const val KEY_HIDDEN = "hidden_apps"

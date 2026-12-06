@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Point
 import android.graphics.RectF
+import android.graphics.drawable.Drawable
 import android.view.DragEvent
 import android.view.GestureDetector
 import android.view.HapticFeedbackConstants
@@ -19,6 +20,8 @@ import fr.auborddulit.paillasson.data.HomeItem
 import fr.auborddulit.paillasson.widgets.PaillassonWidgetView
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -37,10 +40,18 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
         fun onEmptyLongPress(x: Float, y: Float)
         fun onEmptyTap(rawX: Float, rawY: Float)
         fun onItemDropped(drag: DragInfo, target: Cell, moved: Boolean)
+
+        /** Le doigt s'est éloigné du point de départ : fermer le tiroir ou le panneau d'où vient l'élément. */
+        fun onDragMovedAway(drag: DragInfo) = Unit
     }
 
     class LP(var cell: Cell) : ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT)
 
+    /**
+     * Élément en cours de glisser. [item] est déjà sur l'accueil, ou nouveau ([isNew] :
+     * venu du tiroir ou du panneau des widgets, pas encore enregistré).
+     * L'ombre fait [shadowW] × [shadowH] ; le doigt la tient au point ([offX], [offY]).
+     */
     class DragInfo(
         val item: HomeItem,
         val view: View,
@@ -48,7 +59,12 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
         val offY: Float,
         val startX: Float,
         val startY: Float,
-    )
+        val shadowW: Float,
+        val shadowH: Float,
+        val isNew: Boolean,
+    ) {
+        var movedAway = false
+    }
 
     var cols = 7
     var rows = 14
@@ -206,7 +222,10 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
     // ------------------------------------------------------------------ glisser-déposer
 
     fun startDrag(view: View, item: HomeItem, offX: Float, offY: Float) {
-        val info = DragInfo(item, view, offX, offY, view.left + offX, view.top + offY)
+        val info = DragInfo(
+            item, view, offX, offY, view.left + offX, view.top + offY,
+            view.width.toFloat(), view.height.toFloat(), isNew = false,
+        )
         val shadow = object : DragShadowBuilder(view) {
             override fun onProvideShadowMetrics(outShadowSize: Point, outShadowTouchPoint: Point) {
                 outShadowSize.set(view.width.coerceAtLeast(1), view.height.coerceAtLeast(1))
@@ -218,17 +237,70 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
         }
     }
 
-    private fun target(info: DragInfo, x: Float, y: Float): Cell = GridMath.snap(
-        x - info.offX - paddingLeft,
-        y - info.offY - paddingTop,
-        cellW, cellH, info.item.cell.w, info.item.cell.h, cols, rows,
-    )
+    /**
+     * Glisser un nouvel élément depuis une autre vue (tiroir, panneau des widgets).
+     * L'ombre a déjà la taille qu'il aura sur l'accueil ([fraction] : part de la case occupée
+     * par le dessin, comme pour les icônes ; 1 pour un widget). La vue source n'est pas cachée.
+     */
+    fun startNewDrag(source: View, item: HomeItem, drawable: Drawable?, fraction: Float) {
+        val w = (item.cell.w * cellW).roundToInt().coerceAtLeast(1)
+        val h = (item.cell.h * cellH).roundToInt().coerceAtLeast(1)
+        val src = IntArray(2).also { source.getLocationInWindow(it) }
+        val me = IntArray(2).also { getLocationInWindow(it) }
+        val info = DragInfo(
+            item, source, w / 2f, h / 2f,
+            (src[0] - me[0] + source.width / 2).toFloat(),
+            (src[1] - me[1] + source.height / 2).toFloat(),
+            w.toFloat(), h.toFloat(), isNew = true,
+        )
+        val shadow = object : DragShadowBuilder(source) {
+            override fun onProvideShadowMetrics(outShadowSize: Point, outShadowTouchPoint: Point) {
+                outShadowSize.set(w, h)
+                outShadowTouchPoint.set(w / 2, h / 2)
+            }
+
+            override fun onDrawShadow(canvas: Canvas) {
+                val d = drawable ?: return
+                // Dessin centré, proportions gardées, à la taille qu'il aura sur l'accueil.
+                val iw = d.intrinsicWidth.takeIf { it > 0 } ?: 1
+                val ih = d.intrinsicHeight.takeIf { it > 0 } ?: 1
+                val box = min(w, h) * fraction
+                val scale = if (fraction >= 1f) min(w.toFloat() / iw, h.toFloat() / ih) else box / max(iw, ih)
+                val dw = (iw * scale).roundToInt()
+                val dh = (ih * scale).roundToInt()
+                val l = (w - dw) / 2
+                val t = (h - dh) / 2
+                val old = d.copyBounds()
+                d.setBounds(l, t, l + dw, t + dh)
+                d.alpha = 220
+                d.draw(canvas)
+                d.alpha = 255
+                d.bounds = old
+            }
+        }
+        source.startDragAndDrop(null, shadow, info, 0)
+    }
+
+    /** Case visée : l'élément est centré sous le centre de l'ombre. */
+    private fun target(info: DragInfo, x: Float, y: Float): Cell {
+        val cx = x - info.offX + info.shadowW / 2f
+        val cy = y - info.offY + info.shadowH / 2f
+        return GridMath.snap(
+            cx - info.item.cell.w * cellW / 2f - paddingLeft,
+            cy - info.item.cell.h * cellH / 2f - paddingTop,
+            cellW, cellH, info.item.cell.w, info.item.cell.h, cols, rows,
+        )
+    }
 
     private fun handleDrag(e: DragEvent): Boolean {
         val info = e.localState as? DragInfo ?: return false
         when (e.action) {
             DragEvent.ACTION_DRAG_STARTED -> return true
             DragEvent.ACTION_DRAG_LOCATION -> {
+                if (!info.movedAway && hypot(e.x - info.startX, e.y - info.startY) > touchSlop * 2) {
+                    info.movedAway = true
+                    cb.onDragMovedAway(info)
+                }
                 preview = cellRect(target(info, e.x, e.y))
                 invalidate()
             }
@@ -239,13 +311,13 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
             DragEvent.ACTION_DROP -> {
                 preview = null
                 invalidate()
-                val moved = hypot(e.x - info.startX, e.y - info.startY) > touchSlop * 2
+                val moved = info.movedAway || hypot(e.x - info.startX, e.y - info.startY) > touchSlop * 2
                 cb.onItemDropped(info, target(info, e.x, e.y), moved)
                 return true
             }
             DragEvent.ACTION_DRAG_ENDED -> {
                 preview = null
-                info.view.visibility = VISIBLE
+                if (!info.isNew) info.view.visibility = VISIBLE
                 invalidate()
             }
         }

@@ -13,15 +13,16 @@ pour être maintenu seul.
 | | |
 |---|---|
 | **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
-| **Widgets** | ajout, déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
+| **Widgets** | ajout (toucher : première place libre ; appui long : glisser à l'endroit voulu), déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
 | **Tiroir** | liste A → Z, colonnes, hauteur des lignes et taille du texte réglables, fond de couleur et d'opacité au choix (transparent par défaut) |
 | **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), icône monochrome pour les apps absentes du pack |
 | **Apps** | renommer, changer l'icône (pack, galerie, icône d'origine), masquer (tiroir et accueil) |
 | **Épinglage** | « Ajouter à l'écran d'accueil » depuis une app (raccourci ou widget) : posé directement |
+| **Sauvegarde** | export / import d'un fichier .json (tout remplacer) ; Seedvault ; widgets restaurés « à réactiver » d'une touche |
 | **Gestes** | haut → tiroir · bas → notifications · double-tap → verrouiller · appui long → menu |
 
 Appui long sur une icône : raccourcis de l'app, modifier (nom, icône), masquer, infos,
-retirer / désinstaller. Appui long puis
+retirer / désinstaller. Dans le tiroir, appui long puis glisser : l'app se pose où on la lâche. Appui long puis
 glisser : déplacer. Appui long sur un widget sans bouger : cadre de redimensionnement.
 Appui long sur une zone vide : ajouter un widget, le bouton tiroir, verrouiller l'accueil,
 fond d'écran, réglages. Accueil verrouillé : plus rien ne bouge, l'appui long sur une icône
@@ -63,11 +64,13 @@ app/src/main/java/fr/auborddulit/paillasson/
 ├─ core/      GridMath (calculs de grille, testés), utilitaires
 ├─ data/      Prefs (réglages), LayoutStore (disposition en JSON), AppRepository
 ├─ home/      WorkspaceView (grille, gestes, glisser-déposer), AppIconView, ItemMenus
-├─ widgets/   hôte de widgets, ajout (WidgetController), cadre de redimensionnement, choix
+├─ widgets/   hôte de widgets, ajout (WidgetController), cadre de redimensionnement,
+│             panneau des widgets (WidgetsPanel), widget à réactiver
 ├─ pinning/   PinRequestActivity (« Ajouter à l'écran d'accueil » depuis une app)
 ├─ drawer/    DrawerView
 ├─ icons/     IconProvider (packs d'icônes), EditAppActivity (nom, icône), IconPickerActivity
 ├─ system/    LockService (accessibilité), SystemActions (notifications)
+├─ backup/    format de sauvegarde (Backup, testé), export / import (BackupIo)
 └─ settings/  SettingsActivity, HiddenAppsActivity, Themes, ColorPickerDialog
 ```
 
@@ -87,7 +90,7 @@ La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), 
 - **v0.1** — accueil, widgets, tiroir, packs d'icônes, gestes ✔
 - **v0.2** — réglages d'affichage : libellés, tailles de texte, hauteur des lignes, thème, widgets pleine largeur, verrouillage, ajout auto des apps, fond du tiroir ✔
 - **v0.3** — raccourcis et widgets épinglés, apps masquées, renommer une app, choisir son icône (pack, galerie, origine) ✔
-- **v0.4** — export / import JSON, Seedvault, réactivation des widgets après restauration
+- **v0.4** — glisser une app depuis le tiroir et un widget depuis la liste ; export / import JSON, Seedvault, réactivation des widgets après restauration ✔
 
 ## Licence
 

@@ -19,7 +19,7 @@ class HomeItem(
     var cell: Cell,
     val component: ComponentName? = null,
     val userSerial: Long = 0L,
-    val widgetId: Int = -1,
+    var widgetId: Int = -1,
     /** Fournisseur du widget, pour pouvoir le réactiver après une restauration. */
     val provider: ComponentName? = null,
     /** Raccourci épinglé (« Ajouter à l'écran d'accueil » depuis une app). */
@@ -67,6 +67,20 @@ class LayoutStore(private val file: File) {
             tmp.delete()
         }
         revision++
+    }
+
+    /** Éléments de l'accueil en JSON (pour la sauvegarde). */
+    fun toJsonArray(): JSONArray = JSONArray().apply { items.forEach { put(toJson(it)) } }
+
+    /** Lit des éléments en JSON (sauvegarde) ; les éléments illisibles sont ignorés. */
+    fun parseAll(arr: JSONArray): List<HomeItem> =
+        (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { o -> try { parse(o) } catch (e: Exception) { null } } }
+
+    /** Remplace tout l'accueil (import d'une sauvegarde). */
+    fun replaceAll(newItems: List<HomeItem>) {
+        items.clear()
+        items.addAll(newItems)
+        save()
     }
 
     private fun parse(o: JSONObject): HomeItem? {

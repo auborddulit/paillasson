@@ -3,11 +3,14 @@ package fr.auborddulit.paillasson
 import android.app.Activity
 import android.app.ActivityOptions
 import android.app.WallpaperManager
+import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.graphics.Insets
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -19,6 +22,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.widget.FrameLayout
+import android.widget.ImageView
 import fr.auborddulit.paillasson.core.Cell
 import fr.auborddulit.paillasson.core.GridMath
 import fr.auborddulit.paillasson.core.key
@@ -37,12 +41,15 @@ import fr.auborddulit.paillasson.home.WorkspaceView
 import fr.auborddulit.paillasson.icons.EditAppActivity
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.settings.SettingsActivity
+import fr.auborddulit.paillasson.settings.Themes
 import fr.auborddulit.paillasson.system.LockService
 import fr.auborddulit.paillasson.system.SystemActions
 import fr.auborddulit.paillasson.widgets.PaillassonWidgetHost
 import fr.auborddulit.paillasson.widgets.PaillassonWidgetView
 import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
+import fr.auborddulit.paillasson.widgets.WidgetPlaceholderView
+import fr.auborddulit.paillasson.widgets.WidgetsPanel
 import kotlin.math.min
 
 /**
@@ -62,6 +69,16 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private lateinit var workspace: WorkspaceView
     private lateinit var drawer: DrawerView
     private var resize: ResizeOverlay? = null
+    private var panel: WidgetsPanel? = null
+    private var panelTheme: String? = null
+    private var lastInsets: Insets? = null
+
+    /** Widget en attente d'autorisation : case visée (glissé) ou élément à réactiver. */
+    private var pendingCell: Cell? = null
+    private var pendingReplaceId = -1L
+
+    /** Widget glissé depuis le panneau (pas encore ajouté). */
+    private var draggedWidget: AppWidgetProviderInfo? = null
 
     private var apps: List<AppEntry> = emptyList()
     private var appliedVersion = Long.MIN_VALUE
@@ -81,8 +98,20 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         repo = AppRepository(this)
         icons = IconProvider(this, prefs)
         store = LayoutStore.get(this)
-        widgets = WidgetController(this, PaillassonWidgetHost(applicationContext), ::placeWidget)
+        widgets = WidgetController(
+            this,
+            PaillassonWidgetHost(applicationContext),
+            onReady = ::placeWidget,
+            onCancel = {
+                pendingCell = null
+                pendingReplaceId = -1L
+            },
+        )
         widgets.restore(savedInstanceState)
+        savedInstanceState?.let { state ->
+            pendingReplaceId = state.getLong(STATE_REPLACE, -1L)
+            state.getIntArray(STATE_CELL)?.takeIf { it.size == 4 }?.let { pendingCell = Cell(it[0], it[1], it[2], it[3]) }
+        }
         menus = ItemMenus(this, repo, prefs)
 
         root = FrameLayout(this)
@@ -96,6 +125,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             workspace.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             drawer.setInsets(bars)
+            panel?.setInsets(bars)
+            lastInsets = bars
             resize?.let { overlay -> overlay.post { overlay.sync() } }
             insets
         }
@@ -161,6 +192,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         }
         exitResize()
         drawer.close(animated = false)
+        panel?.close()
     }
 
     override fun onDestroy() {
@@ -173,6 +205,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         // Bouton Accueil alors qu'on est déjà sur l'accueil.
         if (intent.action == Intent.ACTION_MAIN) {
             exitResize()
+            panel?.close()
             if (drawer.isOpen) drawer.close(animated = true)
         }
     }
@@ -183,6 +216,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         // Un launcher ne se ferme jamais : Retour ferme seulement le tiroir ou le cadre.
         when {
             resize != null -> exitResize()
+            panel?.isOpen == true -> panel?.close()
             drawer.isOpen -> drawer.close(animated = true)
         }
     }
@@ -198,6 +232,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         widgets.save(outState)
+        outState.putLong(STATE_REPLACE, pendingReplaceId)
+        pendingCell?.let { outState.putIntArray(STATE_CELL, intArrayOf(it.x, it.y, it.w, it.h)) }
     }
 
     // ------------------------------------------------------------------ construction
@@ -299,7 +335,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                     }
                 }
             }
-            ItemType.WIDGET -> widgets.infoFor(item.widgetId)?.let { info ->
+            ItemType.WIDGET -> (if (item.widgetId >= 0) widgets.infoFor(item.widgetId) else null)?.let { info ->
                 val view = widgetViews.getOrPut(item.widgetId) {
                     widgets.host.createView(this, item.widgetId, info) as PaillassonWidgetView
                 }
@@ -308,8 +344,41 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                 view.onLongPress = null
                 if (!locked) view.onLongPress = { v, x, y -> workspace.startDrag(v, item, x, y) }
                 view
+            } ?: placeholderFor(item, locked)
+        }
+    }
+
+    /** Widget sans autorisation (restauré) : cadre « Touche pour réactiver », à la même place. */
+    private fun placeholderFor(item: HomeItem, locked: Boolean): View {
+        val label = item.provider?.packageName?.let { pkg ->
+            try {
+                packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
+            } catch (e: Exception) {
+                pkg
+            }
+        } ?: "widget"
+        return WidgetPlaceholderView(this, label).apply {
+            setOnClickListener { reactivate(item) }
+            setOnLongClickListener {
+                if (!locked) workspace.startDrag(this, item, lastDownX, lastDownY)
+                true
             }
         }
+    }
+
+    private fun reactivate(item: HomeItem) {
+        val provider = item.provider
+        val awm = AppWidgetManager.getInstance(this)
+        val info = provider?.let { p ->
+            repo.userManager.userProfiles.flatMap { awm.getInstalledProvidersForProfile(it) }.firstOrNull { it.provider == p }
+        }
+        if (info == null) {
+            toast("L'app de ce widget n'est pas installée")
+            return
+        }
+        pendingReplaceId = item.id
+        pendingCell = null
+        widgets.add(info)
     }
 
     /** Icône de l'accueil avec les réglages d'affichage (taille, libellé). */
@@ -430,8 +499,26 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         addItem(HomeItem(store.nextId(), ItemType.DRAWER, cell))
     }
 
-    /** Appelé quand un widget est autorisé et configuré : on lui trouve une place. */
+    /**
+     * Appelé quand un widget est autorisé et configuré : il réactive un widget restauré,
+     * ou prend la case visée en le glissant, sinon la première place libre.
+     */
     private fun placeWidget(id: Int, info: AppWidgetProviderInfo) {
+        val replace = store.items.firstOrNull { it.id == pendingReplaceId && it.type == ItemType.WIDGET }
+        pendingReplaceId = -1L
+        if (replace != null) {
+            widgetViews.remove(replace.widgetId)
+            replace.widgetId = id
+            store.save()
+            rebuildWorkspace()
+            return
+        }
+        val aimed = pendingCell?.takeIf { GridMath.isFree(it, occupied(), prefs.cols, prefs.rows) }
+        pendingCell = null
+        if (aimed != null) {
+            addItem(HomeItem(store.nextId(), ItemType.WIDGET, aimed, widgetId = id, provider = info.provider))
+            return
+        }
         val cw = workspace.cellW.takeIf { it > 0f } ?: (resources.displayMetrics.widthPixels / prefs.cols.toFloat())
         val ch = workspace.cellH.takeIf { it > 0f } ?: (resources.displayMetrics.heightPixels / prefs.rows.toFloat())
         val w = GridMath.spanFor(info.minWidth, cw, prefs.cols)
@@ -447,7 +534,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     private fun removeItem(item: HomeItem) {
         exitResize()
-        if (item.type == ItemType.WIDGET) {
+        if (item.type == ItemType.WIDGET && item.widgetId >= 0) {
             widgets.delete(item.widgetId)
             widgetViews.remove(item.widgetId)
         }
@@ -528,7 +615,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             )
         } else {
             listOf(
-                MenuEntry("Ajouter un widget", R.drawable.ic_menu_widget) { widgets.pick() },
+                MenuEntry("Ajouter un widget", R.drawable.ic_menu_widget) { openWidgets() },
                 MenuEntry("Ajouter le bouton tiroir", R.drawable.ic_menu_drawer) { addDrawerButton(cell) },
                 MenuEntry("Verrouiller l'accueil", R.drawable.ic_menu_lock) { setLocked(true) },
                 wallpaper,
@@ -556,6 +643,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     override fun onItemDropped(drag: WorkspaceView.DragInfo, target: Cell, moved: Boolean) {
+        if (drag.isNew) {
+            dropNew(drag, target, moved)
+            return
+        }
         drag.view.visibility = View.VISIBLE
         val item = drag.item
         if (moved) {
@@ -569,11 +660,87 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                 drag.view,
                 listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
             )
-            ItemType.WIDGET -> enterResize(item)
+            ItemType.WIDGET -> if (item.widgetId >= 0 && widgets.infoFor(item.widgetId) != null) {
+                enterResize(item)
+            } else {
+                menus.show(
+                    drag.view,
+                    listOf(
+                        MenuEntry("Réactiver", R.drawable.ic_menu_widget) { reactivate(item) },
+                        MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) },
+                    ),
+                )
+            }
             ItemType.DRAWER -> menus.show(
                 drag.view,
                 listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
             )
+        }
+    }
+
+    override fun onDragMovedAway(drag: WorkspaceView.DragInfo) {
+        // L'élément vient du tiroir ou du panneau : on les ferme pour voir l'accueil.
+        if (!drag.isNew) return
+        drawer.close(animated = true)
+        panel?.close()
+    }
+
+    /** Élément nouveau lâché sur l'accueil (venu du tiroir ou du panneau des widgets). */
+    private fun dropNew(drag: WorkspaceView.DragInfo, target: Cell, moved: Boolean) {
+        val item = drag.item
+        if (!moved) {
+            // Appui long sans bouger dans le tiroir : le menu de l'app, comme avant.
+            if (item.type == ItemType.APP) findApp(item)?.let { menus.showApp(drag.view, it, appActions(it, null)) }
+            return
+        }
+        if (!GridMath.isFree(target, occupied(), prefs.cols, prefs.rows)) {
+            toast("Pas la place ici")
+            return
+        }
+        when (item.type) {
+            ItemType.APP -> addItem(HomeItem(store.nextId(), ItemType.APP, target, item.component, item.userSerial))
+            ItemType.WIDGET -> draggedWidget?.let { info ->
+                pendingCell = target
+                pendingReplaceId = -1L
+                widgets.add(info)
+            }
+            else -> Unit
+        }
+        draggedWidget = null
+    }
+
+    // ------------------------------------------------------------------ panneau des widgets
+
+    private fun openWidgets() {
+        exitResize()
+        // Recréé si le thème a changé depuis la dernière ouverture.
+        if (panel == null || panelTheme != prefs.theme) {
+            panel?.let { root.removeView(it) }
+            val p = WidgetsPanel(Themes.wrap(this, prefs), panelActions)
+            root.addView(p, FrameLayout.LayoutParams(MATCH, MATCH))
+            lastInsets?.let { p.setInsets(it) }
+            panel = p
+            panelTheme = prefs.theme
+        }
+        panel?.open()
+    }
+
+    private val panelActions = object : WidgetsPanel.Actions {
+        override fun onPick(info: AppWidgetProviderInfo) {
+            panel?.close()
+            pendingCell = null
+            pendingReplaceId = -1L
+            widgets.add(info)
+        }
+
+        override fun startDrag(info: AppWidgetProviderInfo, view: ImageView, preview: Drawable?): Boolean {
+            if (prefs.homeLocked) return false
+            val w = GridMath.spanFor(info.minWidth, workspace.cellW, prefs.cols)
+            val h = GridMath.spanFor(info.minHeight, workspace.cellH, prefs.rows)
+            draggedWidget = info
+            val item = HomeItem(NEW_ITEM, ItemType.WIDGET, Cell(0, 0, w, h), provider = info.provider)
+            workspace.startNewDrag(view, item, preview, 1f)
+            return true
         }
     }
 
@@ -583,6 +750,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         override fun launch(app: AppEntry, view: AppIconView) = this@HomeActivity.launch(app, view)
 
         override fun showMenu(app: AppEntry, view: AppIconView) = menus.showApp(view, app, appActions(app, null))
+
+        override fun startDrag(app: AppEntry, view: AppIconView): Boolean {
+            if (prefs.homeLocked) return false
+            val item = HomeItem(NEW_ITEM, ItemType.APP, Cell(0, 0, 1, 1), app.component, app.userSerial)
+            workspace.startNewDrag(view, item, icons.icon(app), prefs.iconScale / 100f)
+            return true
+        }
     }
 
     // ------------------------------------------------------------------ apps installées / retirées
@@ -640,5 +814,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private companion object {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
         const val ARCTICONS = "com.donnnno.arcticons"
+        const val NEW_ITEM = -1L
+        const val STATE_CELL = "pending_widget_cell"
+        const val STATE_REPLACE = "pending_widget_replace"
     }
 }
