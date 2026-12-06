@@ -1,0 +1,81 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # historique + tags pour la liste des changements
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # La clé de signature n'est PAS dans le dépôt : elle vient des secrets GitHub.
+      - name: Clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret KEYSTORE_BASE64 absent : APK signé avec une clé de debug, pas de release publiée."
+          fi
+
+      - name: Tests et compilation
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk Paillasson.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Paillasson-apk
+          path: Paillasson.apk
+
+      - name: Publier la version numérotée et "latest"
+        if: env.SIGNED == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="v0.1.${GITHUB_RUN_NUMBER}"
+          PREV=$(git tag --list 'v0.1.*' --sort=-v:refname | head -n 1)
+          {
+            echo "## Changements"
+            if [ -n "$PREV" ]; then
+              git log --no-merges --pretty='- %s' "${PREV}..${GITHUB_SHA}"
+            else
+              git log --no-merges --pretty='- %s' -n 20 "${GITHUB_SHA}"
+            fi
+            echo
+            echo "Installer : touchez Paillasson.apk ci-dessous depuis le téléphone."
+          } > notes.md
+
+          # Version numérotée (conservée, pour pouvoir revenir en arrière)
+          gh release create "$VERSION" Paillasson.apk \
+            --target "${GITHUB_SHA}" --title "Paillasson ${VERSION}" \
+            --notes-file notes.md --latest=false
+
+          # Lien fixe "latest" (toujours la dernière version)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Paillasson.apk \
+            --target "${GITHUB_SHA}" --title "Paillasson — dernière version (${VERSION})" \
+            --notes-file notes.md --latest

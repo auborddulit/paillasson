@@ -1,0 +1,463 @@
+package fr.auborddulit.paillasson
+
+import android.app.Activity
+import android.app.ActivityOptions
+import android.app.WallpaperManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.graphics.Rect
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.widget.FrameLayout
+import fr.auborddulit.paillasson.core.Cell
+import fr.auborddulit.paillasson.core.GridMath
+import fr.auborddulit.paillasson.core.toast
+import fr.auborddulit.paillasson.data.AppEntry
+import fr.auborddulit.paillasson.data.AppRepository
+import fr.auborddulit.paillasson.data.HomeItem
+import fr.auborddulit.paillasson.data.ItemType
+import fr.auborddulit.paillasson.data.LayoutStore
+import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.drawer.DrawerView
+import fr.auborddulit.paillasson.home.AppIconView
+import fr.auborddulit.paillasson.home.ItemMenus
+import fr.auborddulit.paillasson.home.WorkspaceView
+import fr.auborddulit.paillasson.icons.IconProvider
+import fr.auborddulit.paillasson.settings.SettingsActivity
+import fr.auborddulit.paillasson.system.LockService
+import fr.auborddulit.paillasson.system.SystemActions
+import fr.auborddulit.paillasson.widgets.PaillassonWidgetHost
+import fr.auborddulit.paillasson.widgets.PaillassonWidgetView
+import fr.auborddulit.paillasson.widgets.ResizeOverlay
+import fr.auborddulit.paillasson.widgets.WidgetController
+import java.io.File
+import kotlin.math.min
+
+/**
+ * L'écran d'accueil. Cette activité relie les modules entre eux (grille, tiroir, widgets,
+ * menus) ; la logique est dans les dossiers home/, drawer/, widgets/, icons/, data/.
+ */
+class HomeActivity : Activity(), WorkspaceView.Callbacks {
+
+    private lateinit var prefs: Prefs
+    private lateinit var store: LayoutStore
+    private lateinit var repo: AppRepository
+    private lateinit var icons: IconProvider
+    private lateinit var widgets: WidgetController
+    private lateinit var menus: ItemMenus
+
+    private lateinit var root: FrameLayout
+    private lateinit var workspace: WorkspaceView
+    private lateinit var drawer: DrawerView
+    private var resize: ResizeOverlay? = null
+
+    private var apps: List<AppEntry> = emptyList()
+    private var appliedVersion = Long.MIN_VALUE
+    private val widgetViews = HashMap<Int, PaillassonWidgetView>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.setDecorFitsSystemWindows(false)
+
+        prefs = Prefs(this)
+        repo = AppRepository(this)
+        icons = IconProvider(this, prefs)
+        store = LayoutStore(File(filesDir, "layout.json")).also { it.load() }
+        widgets = WidgetController(this, PaillassonWidgetHost(applicationContext), ::placeWidget)
+        widgets.restore(savedInstanceState)
+        menus = ItemMenus(this, repo)
+
+        root = FrameLayout(this)
+        workspace = WorkspaceView(this, this)
+        drawer = DrawerView(this, icons, drawerActions)
+        root.addView(workspace, FrameLayout.LayoutParams(MATCH, MATCH))
+        root.addView(drawer, FrameLayout.LayoutParams(MATCH, MATCH))
+        setContentView(root)
+
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            workspace.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            drawer.setInsets(bars)
+            resize?.let { overlay -> overlay.post { overlay.sync() } }
+            insets
+        }
+
+        firstRun()
+        repo.launcherApps.registerCallback(appsCallback, Handler(Looper.getMainLooper()))
+    }
+
+    /** Premier lancement : pack Arcticons s'il est installé, bouton tiroir en bas à droite. */
+    private fun firstRun() {
+        if (prefs.firstRunDone) return
+        if (prefs.iconPack == null) {
+            prefs.iconPack = if (isInstalled(ARCTICONS)) ARCTICONS else ""
+        }
+        if (store.items.isEmpty()) {
+            store.items += HomeItem(store.nextId(), ItemType.DRAWER, Cell(prefs.cols - 1, prefs.rows - 1, 1, 1))
+            store.save()
+        }
+        prefs.firstRunDone = true
+    }
+
+    private fun isInstalled(pkg: String): Boolean = try {
+        packageManager.getPackageInfo(pkg, 0)
+        true
+    } catch (e: Exception) {
+        false
+    }
+
+    override fun onStart() {
+        super.onStart()
+        try {
+            widgets.host.startListening()
+        } catch (e: Exception) {
+            // Rare (TransactionTooLarge…) : les widgets se mettront à jour au prochain retour.
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (prefs.version != appliedVersion) {
+            appliedVersion = prefs.version
+            applyPrefs()
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        try {
+            widgets.host.stopListening()
+        } catch (e: Exception) {
+        }
+        exitResize()
+        drawer.close(animated = false)
+    }
+
+    override fun onDestroy() {
+        repo.launcherApps.unregisterCallback(appsCallback)
+        super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Bouton Accueil alors qu'on est déjà sur l'accueil.
+        if (intent.action == Intent.ACTION_MAIN) {
+            exitResize()
+            if (drawer.isOpen) drawer.close(animated = true)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        // Un launcher ne se ferme jamais : Retour ferme seulement le tiroir ou le cadre.
+        when {
+            resize != null -> exitResize()
+            drawer.isOpen -> drawer.close(animated = true)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (!widgets.handleResult(requestCode, resultCode, data)) {
+            super.onActivityResult(requestCode, resultCode, data)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        widgets.save(outState)
+    }
+
+    // ------------------------------------------------------------------ construction
+
+    private fun applyPrefs() {
+        icons.reload()
+        workspace.cols = prefs.cols
+        workspace.rows = prefs.rows
+        drawer.configure(prefs.drawerCols, prefs.drawerIconScale / 100f, prefs.drawerLabels, prefs.drawerDim)
+        reloadApps()
+    }
+
+    private fun reloadApps() {
+        apps = repo.loadAll()
+        drawer.setApps(apps)
+        rebuildWorkspace()
+    }
+
+    private fun rebuildWorkspace() {
+        exitResize()
+        workspace.removeAllViews()
+        val cols = prefs.cols
+        val rows = prefs.rows
+        val placed = ArrayList<Cell>()
+        var moved = false
+        for (item in store.items) {
+            var cell = item.cell
+            // Après un changement de grille, un élément qui ne rentre plus est replacé.
+            if (!GridMath.isFree(cell, placed, cols, rows)) {
+                cell = GridMath.findFree(min(cell.w, cols), min(cell.h, rows), placed, cols, rows) ?: continue
+                item.cell = cell
+                moved = true
+            }
+            val view = createView(item) ?: continue
+            view.tag = item.id
+            workspace.addView(view, WorkspaceView.LP(cell))
+            placed += cell
+        }
+        if (moved) store.save()
+    }
+
+    private fun createView(item: HomeItem): View? = when (item.type) {
+        ItemType.APP -> findApp(item)?.let { app ->
+            AppIconView(this).apply {
+                icon = icons.icon(app)
+                label = app.label
+                iconFraction = prefs.iconScale / 100f
+                setOnClickListener { launch(app, this) }
+                setOnLongClickListener {
+                    workspace.startDrag(this, item, lastDownX, lastDownY)
+                    true
+                }
+            }
+        }
+        ItemType.DRAWER -> AppIconView(this).apply {
+            icon = getDrawable(R.drawable.ic_drawer_button)
+            label = "Applications"
+            iconFraction = prefs.iconScale / 100f
+            setOnClickListener { openDrawer() }
+            setOnLongClickListener {
+                workspace.startDrag(this, item, lastDownX, lastDownY)
+                true
+            }
+        }
+        ItemType.WIDGET -> widgets.infoFor(item.widgetId)?.let { info ->
+            val view = widgetViews.getOrPut(item.widgetId) {
+                widgets.host.createView(this, item.widgetId, info) as PaillassonWidgetView
+            }
+            (view.parent as? ViewGroup)?.removeView(view)
+            view.onLongPress = { v, x, y -> workspace.startDrag(v, item, x, y) }
+            view
+        }
+    }
+
+    private fun findApp(item: HomeItem): AppEntry? =
+        apps.firstOrNull { it.component == item.component && it.userSerial == item.userSerial }
+
+    private fun viewFor(item: HomeItem): View? {
+        for (i in 0 until workspace.childCount) {
+            val v = workspace.getChildAt(i)
+            if (v.tag == item.id) return v
+        }
+        return null
+    }
+
+    // ------------------------------------------------------------------ actions
+
+    private fun launch(app: AppEntry, view: View) {
+        val bounds = Rect()
+        view.getGlobalVisibleRect(bounds)
+        val opts = ActivityOptions.makeScaleUpAnimation(view, 0, 0, view.width, view.height).toBundle()
+        try {
+            repo.launcherApps.startMainActivity(app.component, app.user, bounds, opts)
+        } catch (e: Exception) {
+            toast("Impossible d'ouvrir ${app.label}")
+        }
+    }
+
+    private fun openDrawer() {
+        exitResize()
+        drawer.open()
+    }
+
+    private fun addItem(item: HomeItem) {
+        store.items += item
+        store.save()
+        rebuildWorkspace()
+    }
+
+    private fun occupied(except: HomeItem? = null): List<Cell> =
+        store.items.filter { it !== except }.map { it.cell }
+
+    private fun addToHome(app: AppEntry) {
+        val cell = GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows)
+        if (cell == null) {
+            toast("Plus de place sur l'accueil")
+            return
+        }
+        addItem(HomeItem(store.nextId(), ItemType.APP, cell, app.component, app.userSerial))
+        drawer.close(animated = true)
+    }
+
+    private fun addDrawerButton(at: Cell) {
+        val cell = at.takeIf { GridMath.isFree(it, occupied(), prefs.cols, prefs.rows) }
+            ?: GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows)
+        if (cell == null) {
+            toast("Plus de place sur l'accueil")
+            return
+        }
+        addItem(HomeItem(store.nextId(), ItemType.DRAWER, cell))
+    }
+
+    /** Appelé quand un widget est autorisé et configuré : on lui trouve une place. */
+    private fun placeWidget(id: Int, info: AppWidgetProviderInfo) {
+        val cw = workspace.cellW.takeIf { it > 0f } ?: (resources.displayMetrics.widthPixels / prefs.cols.toFloat())
+        val ch = workspace.cellH.takeIf { it > 0f } ?: (resources.displayMetrics.heightPixels / prefs.rows.toFloat())
+        val w = GridMath.spanFor(info.minWidth, cw, prefs.cols)
+        val h = GridMath.spanFor(info.minHeight, ch, prefs.rows)
+        val cell = GridMath.findFree(w, h, occupied(), prefs.cols, prefs.rows)
+        if (cell == null) {
+            widgets.delete(id)
+            toast("Pas assez de place pour ce widget ($w × $h cases)")
+            return
+        }
+        addItem(HomeItem(store.nextId(), ItemType.WIDGET, cell, widgetId = id, provider = info.provider))
+    }
+
+    private fun removeItem(item: HomeItem) {
+        exitResize()
+        if (item.type == ItemType.WIDGET) {
+            widgets.delete(item.widgetId)
+            widgetViews.remove(item.widgetId)
+        }
+        store.items.remove(item)
+        store.save()
+        rebuildWorkspace()
+    }
+
+    private fun moveItem(item: HomeItem, target: Cell): Boolean {
+        if (!GridMath.isFree(target, occupied(except = item), prefs.cols, prefs.rows)) return false
+        item.cell = target
+        (viewFor(item)?.layoutParams as? WorkspaceView.LP)?.cell = target
+        store.save()
+        workspace.requestLayout()
+        return true
+    }
+
+    // ------------------------------------------------------------------ cadre de redimensionnement
+
+    private fun enterResize(item: HomeItem) {
+        exitResize()
+        val overlay = ResizeOverlay(this, workspace, item, widgets.infoFor(item.widgetId), resizeListener)
+        root.addView(overlay, FrameLayout.LayoutParams(MATCH, MATCH))
+        resize = overlay
+    }
+
+    private fun exitResize() {
+        resize?.let { root.removeView(it) }
+        resize = null
+    }
+
+    private val resizeListener = object : ResizeOverlay.Listener {
+        override fun onResizeCommit(item: HomeItem, cell: Cell): Boolean = moveItem(item, cell)
+        override fun onReconfigure(item: HomeItem) = widgets.reconfigure(item.widgetId)
+        override fun onRemove(item: HomeItem) = removeItem(item)
+        override fun onDismiss() = exitResize()
+    }
+
+    // ------------------------------------------------------------------ gestes de l'accueil
+
+    override fun onSwipeUp() = openDrawer()
+
+    override fun onSwipeDown() = SystemActions.expandNotifications(this)
+
+    override fun onDoubleTap() {
+        if (!LockService.lock()) {
+            toast("Active « Paillasson — verrouillage » dans Accessibilité")
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }
+    }
+
+    override fun onEmptyLongPress(x: Float, y: Float) {
+        val cell = workspace.cellAt(x, y)
+        menus.showAt(
+            root, x, y,
+            listOf(
+                "Ajouter un widget" to { widgets.pick() },
+                "Ajouter le bouton tiroir" to { addDrawerButton(cell) },
+                "Fond d'écran" to {
+                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
+                },
+                "Réglages" to { startActivity(Intent(this, SettingsActivity::class.java)) },
+            ),
+        )
+    }
+
+    override fun onEmptyTap(rawX: Float, rawY: Float) {
+        // Transmis au fond d'écran animé (certains réagissent au toucher).
+        try {
+            WallpaperManager.getInstance(this).sendWallpaperCommand(
+                workspace.windowToken, WallpaperManager.COMMAND_TAP, rawX.toInt(), rawY.toInt(), 0, null,
+            )
+        } catch (e: Exception) {
+        }
+    }
+
+    override fun onItemDropped(drag: WorkspaceView.DragInfo, target: Cell, moved: Boolean) {
+        drag.view.visibility = View.VISIBLE
+        val item = drag.item
+        if (moved) {
+            moveItem(item, target)
+            return
+        }
+        // Appui long sans bouger : menu de l'élément (ou cadre pour un widget).
+        when (item.type) {
+            ItemType.APP -> findApp(item)?.let { app ->
+                menus.showApp(drag.view, app, onHome = true, onAddToHome = {}, onRemove = { removeItem(item) })
+            }
+            ItemType.WIDGET -> enterResize(item)
+            ItemType.DRAWER -> menus.show(drag.view, listOf("Retirer de l'accueil" to { removeItem(item) }))
+        }
+    }
+
+    // ------------------------------------------------------------------ tiroir
+
+    private val drawerActions = object : DrawerView.Actions {
+        override fun launch(app: AppEntry, view: AppIconView) = this@HomeActivity.launch(app, view)
+
+        override fun showMenu(app: AppEntry, view: AppIconView) =
+            menus.showApp(view, app, onHome = false, onAddToHome = { addToHome(app) }, onRemove = {})
+    }
+
+    // ------------------------------------------------------------------ apps installées / retirées
+
+    private val appsCallback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) {
+            val serial = repo.serialOf(user)
+            val removed = store.items.removeAll {
+                it.type == ItemType.APP && it.component?.packageName == packageName && it.userSerial == serial
+            }
+            if (removed) store.save()
+            refresh(packageName)
+        }
+
+        override fun onPackageAdded(packageName: String, user: UserHandle) = refresh(packageName)
+
+        override fun onPackageChanged(packageName: String, user: UserHandle) = refresh(packageName)
+
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
+            refresh(null)
+
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
+            refresh(null)
+    }
+
+    private fun refresh(packageName: String?) {
+        // Mise à jour du pack d'icônes lui-même : tout recharger.
+        if (packageName != null && packageName == icons.packName) icons.reload() else icons.invalidate(packageName)
+        reloadApps()
+    }
+
+    private companion object {
+        const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+        const val ARCTICONS = "com.donnnno.arcticons"
+    }
+}

@@ -1,0 +1,78 @@
+# Paillasson
+
+Un launcher Android minimal, fait pour un seul usage : **une page d'accueil en grille avec des
+widgets et des icônes posés librement, et un tiroir d'applications de A à Z.** Rien d'autre :
+pas de dock, pas de dossiers, pas de flux, pas de recherche web.
+
+Il remplace [Neo Launcher](https://github.com/NeoApplications/Neo-Launcher), dont seule une
+petite partie des fonctions servait. Le code n'est pas basé sur Launcher3 : il est assez petit
+pour être maintenu seul.
+
+## Ce qu'il fait
+
+| | |
+|---|---|
+| **Accueil** | une seule page, grille réglable (7 × 14 par défaut), sans libellés, sans dock |
+| **Widgets** | ajout, déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
+| **Tiroir** | liste A → Z, 7 colonnes, fond transparent (assombrissement réglable) |
+| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), icône monochrome pour les apps absentes du pack |
+| **Gestes** | haut → tiroir · bas → notifications · double-tap → verrouiller · appui long → menu |
+
+Appui long sur une icône : raccourcis de l'app, infos, retirer / désinstaller. Appui long puis
+glisser : déplacer. Appui long sur un widget sans bouger : cadre de redimensionnement.
+Appui long sur une zone vide : ajouter un widget, le bouton tiroir, fond d'écran, réglages.
+
+Le double-tap passe par un service d'accessibilité (« Paillasson — verrouillage ») qui ne lit
+rien à l'écran. Contrairement à « administrateur de l'appareil », il garde l'empreinte digitale
+active au déverrouillage suivant.
+
+## Installer
+
+1. Sur le téléphone, ouvrir **[Releases → latest](../../releases/tag/latest)** et toucher `Paillasson.apk`.
+2. Ouvrir **Réglages Paillasson** → « Choisir Paillasson comme écran d'accueil ».
+3. Pour le double-tap : « Autoriser le verrouillage par double-tap » → activer le service.
+
+Chaque push sur `main` lance les tests, compile l'APK (GitHub Actions), publie une version
+numérotée (`v0.1.N`) et met à jour `latest`.
+
+### Clé de signature
+
+Secrets GitHub Actions : `KEYSTORE_BASE64` (le `.jks` en base64) et `KEYSTORE_PASSWORD` — les
+mêmes que pour les autres apps. `KEY_ALIAS` est facultatif : sans lui, la première clé du
+fichier est utilisée. Sans ces secrets, l'APK est signé avec une clé de debug et rien n'est publié.
+
+## Organisation du code
+
+```
+app/src/main/java/fr/auborddulit/paillasson/
+├─ HomeActivity.kt   relie les modules, sans logique propre
+├─ core/      GridMath (calculs de grille, testés), utilitaires
+├─ data/      Prefs (réglages), LayoutStore (disposition en JSON), AppRepository
+├─ home/      WorkspaceView (grille, gestes, glisser-déposer), AppIconView, ItemMenus
+├─ widgets/   hôte de widgets, ajout (WidgetController), cadre de redimensionnement, choix
+├─ drawer/    DrawerView
+├─ icons/     IconProvider (packs d'icônes)
+├─ system/    LockService (accessibilité), SystemActions (notifications)
+└─ settings/  SettingsActivity
+```
+
+La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), lisible à la main :
+
+```json
+{ "version": 1, "items": [
+  { "id": 1, "type": "widget", "x": 0, "y": 5, "w": 5, "h": 6, "widgetId": 42,
+    "provider": "org.andstatus.todoagenda/org.andstatus.todoagenda.EventAppWidgetProvider" },
+  { "id": 2, "type": "app", "x": 6, "y": 2, "w": 1, "h": 1, "user": 0,
+    "component": "org.mozilla.fennec_fdroid/org.mozilla.fenix.HomeActivity" },
+  { "id": 3, "type": "drawer", "x": 6, "y": 13, "w": 1, "h": 1 } ] }
+```
+
+## Feuille de route
+
+- **v0.1** — accueil, widgets, tiroir, packs d'icônes, gestes ✔
+- **v0.2** — raccourcis épinglés (« Ajouter à l'écran d'accueil »), masquer des apps, choisir une icône à la main
+- **v0.3** — export / import JSON, Seedvault, réactivation des widgets après restauration
+
+## Licence
+
+GPL-3.0, voir [LICENSE](LICENSE).

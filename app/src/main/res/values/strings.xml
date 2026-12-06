@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Paillasson</string>
+    <string name="settings_title">Réglages Paillasson</string>
+    <string name="widget_picker_title">Ajouter un widget</string>
+    <string name="lock_service_label">Paillasson — verrouillage</string>
+    <string name="lock_service_description">Permet à Paillasson de verrouiller l\'écran par un double-tap sur l\'accueil et d\'ouvrir le volet des notifications. Le service ne lit aucun contenu de l\'écran.</string>
+</resources>
