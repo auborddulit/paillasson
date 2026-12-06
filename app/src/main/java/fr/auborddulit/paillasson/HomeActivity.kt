@@ -29,6 +29,7 @@ import fr.auborddulit.paillasson.data.Prefs
 import fr.auborddulit.paillasson.drawer.DrawerView
 import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.home.ItemMenus
+import fr.auborddulit.paillasson.home.MenuEntry
 import fr.auborddulit.paillasson.home.WorkspaceView
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.settings.SettingsActivity
@@ -415,17 +416,23 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onEmptyLongPress(x: Float, y: Float) {
         val cell = workspace.cellAt(x, y)
-        val wallpaper = "Fond d'écran" to {
+        val wallpaper = MenuEntry("Fond d'écran", R.drawable.ic_menu_wallpaper) {
             startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
         }
-        val settings = "Réglages" to { startActivity(Intent(this, SettingsActivity::class.java)) }
+        val settings = MenuEntry("Réglages", R.drawable.ic_menu_settings) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
         val entries = if (prefs.homeLocked) {
-            listOf("Déverrouiller l'accueil" to { setLocked(false) }, wallpaper, settings)
+            listOf(
+                MenuEntry("Déverrouiller l'accueil", R.drawable.ic_menu_unlock) { setLocked(false) },
+                wallpaper,
+                settings,
+            )
         } else {
             listOf(
-                "Ajouter un widget" to { widgets.pick() },
-                "Ajouter le bouton tiroir" to { addDrawerButton(cell) },
-                "Verrouiller l'accueil" to { setLocked(true) },
+                MenuEntry("Ajouter un widget", R.drawable.ic_menu_widget) { widgets.pick() },
+                MenuEntry("Ajouter le bouton tiroir", R.drawable.ic_menu_drawer) { addDrawerButton(cell) },
+                MenuEntry("Verrouiller l'accueil", R.drawable.ic_menu_lock) { setLocked(true) },
                 wallpaper,
                 settings,
             )
@@ -466,7 +473,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                 )
             }
             ItemType.WIDGET -> enterResize(item)
-            ItemType.DRAWER -> menus.show(drag.view, listOf("Retirer de l'accueil" to { removeItem(item) }))
+            ItemType.DRAWER -> menus.show(
+                drag.view,
+                listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
+            )
         }
     }
 
