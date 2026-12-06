@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -64,7 +65,11 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.setDecorFitsSystemWindows(false)
+        if (Build.VERSION.SDK_INT < 35) {
+            // Android 15+ (targetSdk 35) est déjà bord à bord.
+            @Suppress("DEPRECATION")
+            window.setDecorFitsSystemWindows(false)
+        }
 
         prefs = Prefs(this)
         repo = AppRepository(this)
@@ -127,6 +132,15 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         if (prefs.version != appliedVersion) {
             appliedVersion = prefs.version
             applyPrefs()
+        }
+        // Une seule page : fond d'écran centré.
+        workspace.post {
+            workspace.windowToken?.let { token ->
+                try {
+                    WallpaperManager.getInstance(this).setWallpaperOffsets(token, 0.5f, 0.5f)
+                } catch (e: Exception) {
+                }
+            }
         }
     }
 
