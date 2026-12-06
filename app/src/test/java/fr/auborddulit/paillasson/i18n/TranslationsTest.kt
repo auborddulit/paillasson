@@ -46,7 +46,7 @@ class TranslationsTest {
             .filter { it.exists() }
         assertTrue("Aucune traduction trouvée", translations.isNotEmpty())
         for (file in translations) {
-            val lang = file.parentFile.name
+            val lang = file.parentFile?.name.orEmpty()
             val t = read(file)
             assertEquals("$lang : textes", english.strings.keys.sorted(), t.strings.keys.sorted())
             assertEquals("$lang : pluriels", english.plurals.keys.sorted(), t.plurals.keys.sorted())
