@@ -1,6 +1,7 @@
 package fr.auborddulit.paillasson.home
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
 import android.net.Uri
@@ -11,13 +12,31 @@ import fr.auborddulit.paillasson.core.sized
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.data.AppRepository
+import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.settings.Themes
 
 /** Menus d'appui long : sur une app (raccourcis + actions), sur l'accueil vide, etc. */
-class ItemMenus(private val activity: Activity, private val repo: AppRepository) {
+class ItemMenus(
+    private val activity: Activity,
+    private val repo: AppRepository,
+    private val prefs: Prefs,
+) {
+    /** Les menus suivent le réglage « Thème » (l'accueil, lui, garde son propre thème). */
+    private fun themed(): Context = Themes.wrap(activity, prefs)
 
-    /** Menu d'une app : ses raccourcis (Ouvrir le panier, conversations…), puis les actions. */
-    fun showApp(anchor: View, app: AppEntry, onHome: Boolean, onAddToHome: () -> Unit, onRemove: () -> Unit) {
-        val popup = PopupMenu(activity, anchor)
+    /**
+     * Menu d'une app : ses raccourcis (Ouvrir le panier, conversations…), puis les actions.
+     * [editable] = false (accueil verrouillé) : ni « Ajouter à l'accueil » ni « Retirer ».
+     */
+    fun showApp(
+        anchor: View,
+        app: AppEntry,
+        onHome: Boolean,
+        editable: Boolean,
+        onAddToHome: () -> Unit,
+        onRemove: () -> Unit,
+    ) {
+        val popup = PopupMenu(themed(), anchor)
         popup.setForceShowIcon(true)
         val density = activity.resources.displayMetrics.densityDpi
         for (s in repo.shortcuts(app)) {
@@ -35,10 +54,10 @@ class ItemMenus(private val activity: Activity, private val repo: AppRepository)
             }
         }
         val actions = buildList<Pair<String, () -> Unit>> {
-            if (!onHome) add("Ajouter à l'accueil" to onAddToHome)
+            if (!onHome && editable) add("Ajouter à l'accueil" to onAddToHome)
             add("Infos de l'appli" to { repo.launcherApps.startAppDetailsActivity(app.component, app.user, null, null) })
             if (onHome) {
-                add("Retirer de l'accueil" to onRemove)
+                if (editable) add("Retirer de l'accueil" to onRemove)
             } else {
                 add(
                     "Désinstaller" to {
@@ -55,7 +74,7 @@ class ItemMenus(private val activity: Activity, private val repo: AppRepository)
 
     /** Menu simple ancré sur une vue. */
     fun show(anchor: View, entries: List<Pair<String, () -> Unit>>) {
-        val popup = PopupMenu(activity, anchor)
+        val popup = PopupMenu(themed(), anchor)
         addAll(popup, entries)
         popup.show()
     }
@@ -68,7 +87,7 @@ class ItemMenus(private val activity: Activity, private val repo: AppRepository)
             topMargin = y.toInt()
         })
         anchor.post {
-            val popup = PopupMenu(activity, anchor)
+            val popup = PopupMenu(themed(), anchor)
             addAll(popup, entries)
             popup.setOnDismissListener { root.removeView(anchor) }
             popup.show()

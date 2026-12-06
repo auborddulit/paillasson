@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import fr.auborddulit.paillasson.core.dp
@@ -32,6 +33,14 @@ class AppIconView(context: Context) : View(context) {
     var showLabel = false
         set(v) {
             field = v
+            invalidate()
+        }
+
+    /** Taille du texte du libellé, en sp. */
+    var labelSizeSp = 11f
+        set(v) {
+            field = v
+            textPaint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, v, resources.displayMetrics)
             invalidate()
         }
 
@@ -75,8 +84,10 @@ class AppIconView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val d = icon ?: return
-        val size = if (iconSizePx > 0) iconSizePx else (min(width, height) * iconFraction).roundToInt()
         val textH = if (showLabel) labelGap + textPaint.textSize * 1.25f else 0f
+        val wanted = if (iconSizePx > 0) iconSizePx else (min(width, height) * iconFraction).roundToInt()
+        // Avec un libellé, l'icône rétrécit si besoin pour que tout tienne dans la case.
+        val size = min(wanted, (height - textH).roundToInt()).coerceAtLeast(1)
         val left = (width - size) / 2
         val top = ((height - size - textH) / 2f).roundToInt().coerceAtLeast(0)
         d.setBounds(left, top, left + size, top + size)

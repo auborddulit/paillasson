@@ -56,8 +56,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="v0.1.${GITHUB_RUN_NUMBER}"
-          PREV=$(git tag --list 'v0.1.*' --sort=-v:refname | head -n 1)
+          PREFIX=$(grep '^paillasson.version=' gradle.properties | cut -d= -f2)
+          VERSION="v${PREFIX}.${GITHUB_RUN_NUMBER}"
+          PREV=$(git tag --list 'v[0-9]*' --sort=-v:refname | head -n 1)
           {
             echo "## Changements"
             if [ -n "$PREV" ]; then

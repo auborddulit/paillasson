@@ -12,15 +12,26 @@ pour être maintenu seul.
 
 | | |
 |---|---|
-| **Accueil** | une seule page, grille réglable (7 × 14 par défaut), sans libellés, sans dock |
+| **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
 | **Widgets** | ajout, déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
-| **Tiroir** | liste A → Z, 7 colonnes, fond transparent (assombrissement réglable) |
+| **Tiroir** | liste A → Z, colonnes, hauteur des lignes et taille du texte réglables, fond de couleur et d'opacité au choix (transparent par défaut) |
 | **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), icône monochrome pour les apps absentes du pack |
 | **Gestes** | haut → tiroir · bas → notifications · double-tap → verrouiller · appui long → menu |
 
 Appui long sur une icône : raccourcis de l'app, infos, retirer / désinstaller. Appui long puis
 glisser : déplacer. Appui long sur un widget sans bouger : cadre de redimensionnement.
-Appui long sur une zone vide : ajouter un widget, le bouton tiroir, fond d'écran, réglages.
+Appui long sur une zone vide : ajouter un widget, le bouton tiroir, verrouiller l'accueil,
+fond d'écran, réglages. Accueil verrouillé : plus rien ne bouge, l'appui long sur une icône
+affiche seulement ses raccourcis.
+
+## Réglages
+
+- **Accueil** : colonnes, lignes, taille des icônes, libellés (oui/non, taille du texte),
+  widgets pleine largeur, verrouillage, nouvelles apps posées automatiquement.
+- **Tiroir** : colonnes, taille des icônes, hauteur des lignes, noms (oui/non, taille du texte),
+  couleur et opacité du fond.
+- **Apparence** : thème des menus et des réglages (système, sombre, clair, couleurs du fond d'écran).
+- **Icônes** : pack d'icônes, icône monochrome pour les apps absentes du pack.
 
 Le double-tap passe par un service d'accessibilité (« Paillasson — verrouillage ») qui ne lit
 rien à l'écran. Contrairement à « administrateur de l'appareil », il garde l'empreinte digitale
@@ -33,7 +44,7 @@ active au déverrouillage suivant.
 3. Pour le double-tap : « Autoriser le verrouillage par double-tap » → activer le service.
 
 Chaque push sur `main` lance les tests, compile l'APK (GitHub Actions), publie une version
-numérotée (`v0.1.N`) et met à jour `latest`.
+numérotée (`vX.Y.N`, préfixe dans `gradle.properties`) et met à jour `latest`.
 
 ### Clé de signature
 
@@ -53,7 +64,7 @@ app/src/main/java/fr/auborddulit/paillasson/
 ├─ drawer/    DrawerView
 ├─ icons/     IconProvider (packs d'icônes)
 ├─ system/    LockService (accessibilité), SystemActions (notifications)
-└─ settings/  SettingsActivity
+└─ settings/  SettingsActivity, Themes, ColorPickerDialog
 ```
 
 La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), lisible à la main :
@@ -70,8 +81,9 @@ La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), 
 ## Feuille de route
 
 - **v0.1** — accueil, widgets, tiroir, packs d'icônes, gestes ✔
-- **v0.2** — raccourcis épinglés (« Ajouter à l'écran d'accueil »), masquer des apps, choisir une icône à la main
-- **v0.3** — export / import JSON, Seedvault, réactivation des widgets après restauration
+- **v0.2** — réglages d'affichage : libellés, tailles de texte, hauteur des lignes, thème, widgets pleine largeur, verrouillage, ajout auto des apps, fond du tiroir ✔
+- **v0.3** — raccourcis épinglés (« Ajouter à l'écran d'accueil »), masquer des apps, choisir une icône à la main
+- **v0.4** — export / import JSON, Seedvault, réactivation des widgets après restauration
 
 ## Licence
 

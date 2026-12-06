@@ -77,7 +77,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         store = LayoutStore(File(filesDir, "layout.json")).also { it.load() }
         widgets = WidgetController(this, PaillassonWidgetHost(applicationContext), ::placeWidget)
         widgets.restore(savedInstanceState)
-        menus = ItemMenus(this, repo)
+        menus = ItemMenus(this, repo, prefs)
 
         root = FrameLayout(this)
         workspace = WorkspaceView(this, this)
@@ -197,7 +197,15 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         icons.reload()
         workspace.cols = prefs.cols
         workspace.rows = prefs.rows
-        drawer.configure(prefs.drawerCols, prefs.drawerIconScale / 100f, prefs.drawerLabels, prefs.drawerDim)
+        drawer.configure(
+            cols = prefs.drawerCols,
+            iconScale = prefs.drawerIconScale / 100f,
+            showLabels = prefs.drawerLabels,
+            labelSizeSp = prefs.drawerLabelSize.toFloat(),
+            rowHeight = prefs.drawerRowHeight / 100f,
+            bgColor = prefs.drawerBgColor,
+            opacityPercent = prefs.drawerBgOpacity,
+        )
         reloadApps()
     }
 
@@ -230,37 +238,52 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         if (moved) store.save()
     }
 
-    private fun createView(item: HomeItem): View? = when (item.type) {
-        ItemType.APP -> findApp(item)?.let { app ->
-            AppIconView(this).apply {
-                icon = icons.icon(app)
-                label = app.label
-                iconFraction = prefs.iconScale / 100f
-                setOnClickListener { launch(app, this) }
+    private fun createView(item: HomeItem): View? {
+        val locked = prefs.homeLocked
+        return when (item.type) {
+            ItemType.APP -> findApp(item)?.let { app ->
+                homeIcon().apply {
+                    icon = icons.icon(app)
+                    label = app.label
+                    setOnClickListener { launch(app, this) }
+                    setOnLongClickListener {
+                        // Verrouillé : pas de déplacement, seulement les raccourcis de l'app.
+                        if (locked) {
+                            menus.showApp(this, app, onHome = true, editable = false, onAddToHome = {}, onRemove = {})
+                        } else {
+                            workspace.startDrag(this, item, lastDownX, lastDownY)
+                        }
+                        true
+                    }
+                }
+            }
+            ItemType.DRAWER -> homeIcon().apply {
+                icon = getDrawable(R.drawable.ic_drawer_button)
+                label = "Applications"
+                setOnClickListener { openDrawer() }
                 setOnLongClickListener {
-                    workspace.startDrag(this, item, lastDownX, lastDownY)
+                    if (!locked) workspace.startDrag(this, item, lastDownX, lastDownY)
                     true
                 }
             }
-        }
-        ItemType.DRAWER -> AppIconView(this).apply {
-            icon = getDrawable(R.drawable.ic_drawer_button)
-            label = "Applications"
-            iconFraction = prefs.iconScale / 100f
-            setOnClickListener { openDrawer() }
-            setOnLongClickListener {
-                workspace.startDrag(this, item, lastDownX, lastDownY)
-                true
+            ItemType.WIDGET -> widgets.infoFor(item.widgetId)?.let { info ->
+                val view = widgetViews.getOrPut(item.widgetId) {
+                    widgets.host.createView(this, item.widgetId, info) as PaillassonWidgetView
+                }
+                (view.parent as? ViewGroup)?.removeView(view)
+                view.fullWidth = prefs.fullWidthWidgets
+                view.onLongPress = null
+                if (!locked) view.onLongPress = { v, x, y -> workspace.startDrag(v, item, x, y) }
+                view
             }
         }
-        ItemType.WIDGET -> widgets.infoFor(item.widgetId)?.let { info ->
-            val view = widgetViews.getOrPut(item.widgetId) {
-                widgets.host.createView(this, item.widgetId, info) as PaillassonWidgetView
-            }
-            (view.parent as? ViewGroup)?.removeView(view)
-            view.onLongPress = { v, x, y -> workspace.startDrag(v, item, x, y) }
-            view
-        }
+    }
+
+    /** Icône de l'accueil avec les réglages d'affichage (taille, libellé). */
+    private fun homeIcon() = AppIconView(this).apply {
+        iconFraction = prefs.iconScale / 100f
+        showLabel = prefs.homeLabels
+        labelSizeSp = prefs.homeLabelSize.toFloat()
     }
 
     private fun findApp(item: HomeItem): AppEntry? =
@@ -392,17 +415,29 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onEmptyLongPress(x: Float, y: Float) {
         val cell = workspace.cellAt(x, y)
-        menus.showAt(
-            root, x, y,
+        val wallpaper = "Fond d'écran" to {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
+        }
+        val settings = "Réglages" to { startActivity(Intent(this, SettingsActivity::class.java)) }
+        val entries = if (prefs.homeLocked) {
+            listOf("Déverrouiller l'accueil" to { setLocked(false) }, wallpaper, settings)
+        } else {
             listOf(
                 "Ajouter un widget" to { widgets.pick() },
                 "Ajouter le bouton tiroir" to { addDrawerButton(cell) },
-                "Fond d'écran" to {
-                    startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
-                },
-                "Réglages" to { startActivity(Intent(this, SettingsActivity::class.java)) },
-            ),
-        )
+                "Verrouiller l'accueil" to { setLocked(true) },
+                wallpaper,
+                settings,
+            )
+        }
+        menus.showAt(root, x, y, entries)
+    }
+
+    private fun setLocked(locked: Boolean) {
+        prefs.homeLocked = locked
+        appliedVersion = prefs.version
+        rebuildWorkspace()
+        toast(if (locked) "Accueil verrouillé" else "Accueil déverrouillé")
     }
 
     override fun onEmptyTap(rawX: Float, rawY: Float) {
@@ -425,7 +460,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         // Appui long sans bouger : menu de l'élément (ou cadre pour un widget).
         when (item.type) {
             ItemType.APP -> findApp(item)?.let { app ->
-                menus.showApp(drag.view, app, onHome = true, onAddToHome = {}, onRemove = { removeItem(item) })
+                menus.showApp(
+                    drag.view, app, onHome = true, editable = true,
+                    onAddToHome = {}, onRemove = { removeItem(item) },
+                )
             }
             ItemType.WIDGET -> enterResize(item)
             ItemType.DRAWER -> menus.show(drag.view, listOf("Retirer de l'accueil" to { removeItem(item) }))
@@ -437,8 +475,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private val drawerActions = object : DrawerView.Actions {
         override fun launch(app: AppEntry, view: AppIconView) = this@HomeActivity.launch(app, view)
 
-        override fun showMenu(app: AppEntry, view: AppIconView) =
-            menus.showApp(view, app, onHome = false, onAddToHome = { addToHome(app) }, onRemove = {})
+        override fun showMenu(app: AppEntry, view: AppIconView) = menus.showApp(
+            view, app, onHome = false, editable = !prefs.homeLocked,
+            onAddToHome = { addToHome(app) }, onRemove = {},
+        )
     }
 
     // ------------------------------------------------------------------ apps installées / retirées
@@ -453,7 +493,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             refresh(packageName)
         }
 
-        override fun onPackageAdded(packageName: String, user: UserHandle) = refresh(packageName)
+        override fun onPackageAdded(packageName: String, user: UserHandle) {
+            refresh(packageName)
+            if (prefs.autoAddApps && !prefs.homeLocked) autoAdd(packageName, repo.serialOf(user))
+        }
 
         override fun onPackageChanged(packageName: String, user: UserHandle) = refresh(packageName)
 
@@ -462,6 +505,22 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) =
             refresh(null)
+    }
+
+    /** Pose les activités d'une app nouvellement installée dans les premières cases libres. */
+    private fun autoAdd(packageName: String, serial: Long) {
+        var added = false
+        for (app in apps) {
+            if (app.component.packageName != packageName || app.userSerial != serial) continue
+            if (store.items.any { it.type == ItemType.APP && it.component == app.component && it.userSerial == serial }) continue
+            val cell = GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows) ?: break
+            store.items += HomeItem(store.nextId(), ItemType.APP, cell, app.component, serial)
+            added = true
+        }
+        if (added) {
+            store.save()
+            rebuildWorkspace()
+        }
     }
 
     private fun refresh(packageName: String?) {

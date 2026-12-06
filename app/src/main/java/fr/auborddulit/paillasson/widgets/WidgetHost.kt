@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
+import android.graphics.Rect
 import android.os.Bundle
 import android.util.SizeF
 import android.view.HapticFeedbackConstants
@@ -37,6 +38,21 @@ class PaillassonWidgetView(context: Context) : AppWidgetHostView(context) {
     private var lastW = -1
     private var lastH = -1
 
+    /** Sans la marge qu'Android ajoute autour des widgets. */
+    var fullWidth = true
+        set(v) {
+            if (field == v) return
+            field = v
+            val info = appWidgetInfo
+            val r = if (info != null) AppWidgetHostView.getDefaultPaddingForWidget(context, info.provider, null) else Rect()
+            setPadding(r.left, r.top, r.right, r.bottom)
+        }
+
+    override fun setPadding(left: Int, top: Int, right: Int, bottom: Int) {
+        // Appelé par AppWidgetHostView avec la marge par défaut : on l'annule en pleine largeur.
+        if (fullWidth) super.setPadding(0, 0, 0, 0) else super.setPadding(left, top, right, bottom)
+    }
+
     private val longPressRunnable = Runnable {
         longPressed = true
         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
@@ -50,7 +66,10 @@ class PaillassonWidgetView(context: Context) : AppWidgetHostView(context) {
                 downX = e.x
                 downY = e.y
                 removeCallbacks(longPressRunnable)
-                postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+                // Accueil verrouillé : pas d'appui long, le widget garde tous ses touchers.
+                if (onLongPress != null) {
+                    postDelayed(longPressRunnable, ViewConfiguration.getLongPressTimeout().toLong())
+                }
             }
             MotionEvent.ACTION_MOVE ->
                 if (abs(e.x - downX) > slop || abs(e.y - downY) > slop) removeCallbacks(longPressRunnable)

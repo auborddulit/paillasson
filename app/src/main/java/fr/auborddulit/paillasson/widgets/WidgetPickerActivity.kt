@@ -15,6 +15,8 @@ import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import fr.auborddulit.paillasson.core.dpi
+import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.settings.Themes
 import kotlin.math.roundToInt
 
 /** Liste des widgets installés, triés par app. Renvoie le widget choisi à l'accueil. */
@@ -23,6 +25,7 @@ class WidgetPickerActivity : Activity() {
     private class Entry(val info: AppWidgetProviderInfo, val app: String, val label: String)
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(Themes.styleFor(Prefs(this)))
         super.onCreate(savedInstanceState)
         val awm = AppWidgetManager.getInstance(this)
         val pm = packageManager

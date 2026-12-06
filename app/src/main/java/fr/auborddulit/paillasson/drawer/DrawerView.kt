@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Insets
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.ViewConfiguration
 import android.view.ViewGroup
@@ -43,6 +44,8 @@ class DrawerView(
     private var cols = 7
     private var iconScale = 0.62f
     private var showLabels = true
+    private var labelSizeSp = 11f
+    private var rowHeight = 1f
     private var iconPx = 0
     private var itemHeight = 0
 
@@ -67,12 +70,27 @@ class DrawerView(
         isClickable = true
     }
 
-    fun configure(cols: Int, iconScale: Float, showLabels: Boolean, dimPercent: Int) {
+    /**
+     * @param rowHeight hauteur des lignes, 1 = normale
+     * @param bgColor couleur du fond (RVB) ; @param opacityPercent 0 = transparent
+     */
+    fun configure(
+        cols: Int,
+        iconScale: Float,
+        showLabels: Boolean,
+        labelSizeSp: Float,
+        rowHeight: Float,
+        bgColor: Int,
+        opacityPercent: Int,
+    ) {
         this.cols = cols
         this.iconScale = iconScale
         this.showLabels = showLabels
+        this.labelSizeSp = labelSizeSp
+        this.rowHeight = rowHeight
         layoutManager.spanCount = cols
-        setBackgroundColor(Color.argb((dimPercent * 255 / 100).coerceIn(0, 255), 0, 0, 0))
+        val alpha = (opacityPercent * 255 / 100).coerceIn(0, 255)
+        setBackgroundColor(Color.argb(alpha, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor)))
         computeSizes()
     }
 
@@ -99,7 +117,9 @@ class DrawerView(
         if (inner <= 0) return
         val colW = inner.toFloat() / cols
         iconPx = (colW * iconScale).roundToInt()
-        itemHeight = if (showLabels) (iconPx + context.dp(34f)).roundToInt() else (colW * 0.95f).roundToInt()
+        val labelPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, labelSizeSp, resources.displayMetrics)
+        val base = if (showLabels) iconPx + context.dp(4f) + labelPx * 1.25f + context.dp(16f) else colW * 0.95f
+        itemHeight = (base * rowHeight).roundToInt()
         adapter.notifyDataSetChanged()
     }
 
@@ -206,6 +226,7 @@ class DrawerView(
             v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight.coerceAtLeast(1))
             v.iconSizePx = iconPx
             v.showLabel = showLabels
+            v.labelSizeSp = labelSizeSp
             v.label = app.label
             v.icon = icons.icon(app)
             v.setOnClickListener { actions.launch(app, v) }

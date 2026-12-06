@@ -7,6 +7,8 @@ plugins {
 
 // Numéro de build fourni par GitHub Actions (1 en local)
 val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+// Préfixe de version, dans gradle.properties (lu aussi par le workflow de release)
+val versionPrefix = providers.gradleProperty("paillasson.version").get()
 
 android {
     namespace = "fr.auborddulit.paillasson"
@@ -17,7 +19,7 @@ android {
         minSdk = 31
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "0.1.$buildNumber"
+        versionName = "$versionPrefix.$buildNumber"
     }
 
     // Clé de signature fournie par GitHub Actions (secrets KEYSTORE_BASE64 / KEYSTORE_PASSWORD,

@@ -20,6 +20,8 @@ class Prefs(context: Context) {
     val version: Long
         get() = sp.getLong(KEY_VERSION, 0L)
 
+    // ------------------------------------------------------------------ accueil
+
     var cols: Int
         get() = sp.getInt("cols", 7)
         set(v) = edit { putInt("cols", v) }
@@ -32,6 +34,32 @@ class Prefs(context: Context) {
     var iconScale: Int
         get() = sp.getInt("icon_scale", 55)
         set(v) = edit { putInt("icon_scale", v) }
+
+    var homeLabels: Boolean
+        get() = sp.getBoolean("home_labels", false)
+        set(v) = edit { putBoolean("home_labels", v) }
+
+    /** Taille du texte des libellés de l'accueil, en sp. */
+    var homeLabelSize: Int
+        get() = sp.getInt("home_label_size", 11)
+        set(v) = edit { putInt("home_label_size", v) }
+
+    /** Sans la marge qu'Android ajoute autour des widgets (comme dans ton Neo). */
+    var fullWidthWidgets: Boolean
+        get() = sp.getBoolean("full_width_widgets", true)
+        set(v) = edit { putBoolean("full_width_widgets", v) }
+
+    /** Accueil verrouillé : rien ne peut être déplacé, redimensionné, retiré ni ajouté. */
+    var homeLocked: Boolean
+        get() = sp.getBoolean("home_locked", false)
+        set(v) = edit { putBoolean("home_locked", v) }
+
+    /** Poser les apps nouvellement installées sur l'accueil (première case libre). */
+    var autoAddApps: Boolean
+        get() = sp.getBoolean("auto_add_apps", false)
+        set(v) = edit { putBoolean("auto_add_apps", v) }
+
+    // ------------------------------------------------------------------ tiroir
 
     var drawerCols: Int
         get() = sp.getInt("drawer_cols", 7)
@@ -46,10 +74,34 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("drawer_labels", true)
         set(v) = edit { putBoolean("drawer_labels", v) }
 
-    /** Assombrissement du fond du tiroir, en %. 0 = transparent (comme dans Neo). */
-    var drawerDim: Int
-        get() = sp.getInt("drawer_dim", 0)
-        set(v) = edit { putInt("drawer_dim", v) }
+    /** Taille du texte des noms d'apps du tiroir, en sp. */
+    var drawerLabelSize: Int
+        get() = sp.getInt("drawer_label_size", 11)
+        set(v) = edit { putInt("drawer_label_size", v) }
+
+    /** Hauteur des lignes du tiroir, en % de la hauteur normale. */
+    var drawerRowHeight: Int
+        get() = sp.getInt("drawer_row_height", 100)
+        set(v) = edit { putInt("drawer_row_height", v) }
+
+    /** Couleur du fond du tiroir (RVB, sans transparence). Par défaut : celle de ton Neo. */
+    var drawerBgColor: Int
+        get() = sp.getInt("drawer_bg_color", 0x040404)
+        set(v) = edit { putInt("drawer_bg_color", v and 0xFFFFFF) }
+
+    /** Opacité du fond du tiroir, en %. 0 = transparent (comme dans ton Neo). */
+    var drawerBgOpacity: Int
+        get() = sp.getInt("drawer_bg_opacity", 0)
+        set(v) = edit { putInt("drawer_bg_opacity", v) }
+
+    // ------------------------------------------------------------------ apparence
+
+    /** Thème des menus, réglages et écrans de choix : system, dark, light ou wallpaper. */
+    var theme: String
+        get() = sp.getString("theme", null) ?: "system"
+        set(v) = edit { putString("theme", v) }
+
+    // ------------------------------------------------------------------ icônes
 
     /** Package du pack d'icônes ; null = jamais choisi, "" = icônes système. */
     var iconPack: String?
