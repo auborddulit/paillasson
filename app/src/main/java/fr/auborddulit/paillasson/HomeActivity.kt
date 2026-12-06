@@ -317,7 +317,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             }
             ItemType.DRAWER -> homeIcon().apply {
                 icon = getDrawable(R.drawable.ic_drawer_button)
-                label = "Applications"
+                label = getString(R.string.drawer_button)
                 setOnClickListener { openDrawer() }
                 setOnLongClickListener {
                     if (!locked) workspace.startDrag(this, item, lastDownX, lastDownY)
@@ -356,7 +356,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             } catch (e: Exception) {
                 pkg
             }
-        } ?: "widget"
+        } ?: getString(R.string.widget_generic)
         return WidgetPlaceholderView(this, label).apply {
             setOnClickListener { reactivate(item) }
             setOnLongClickListener {
@@ -373,7 +373,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             repo.userManager.userProfiles.flatMap { awm.getInstalledProvidersForProfile(it) }.firstOrNull { it.provider == p }
         }
         if (info == null) {
-            toast("L'app de ce widget n'est pas installée")
+            toast(getString(R.string.toast_widget_app_missing))
             return
         }
         pendingReplaceId = item.id
@@ -415,13 +415,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         try {
             repo.launcherApps.startMainActivity(app.component, app.user, bounds, opts)
         } catch (e: Exception) {
-            toast("Impossible d'ouvrir ${app.label}")
+            toast(getString(R.string.toast_cannot_open, app.label))
         }
     }
 
     private fun launchShortcut(sc: ShortcutInfo, view: View) {
         if (!sc.isEnabled) {
-            toast(sc.disabledMessage?.toString() ?: "Raccourci désactivé par l'app")
+            toast(sc.disabledMessage?.toString() ?: getString(R.string.toast_shortcut_disabled))
             return
         }
         val bounds = Rect()
@@ -430,7 +430,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         try {
             repo.launcherApps.startShortcut(sc, bounds, opts)
         } catch (e: Exception) {
-            toast("Raccourci indisponible")
+            toast(getString(R.string.toast_shortcut_unavailable))
         }
     }
 
@@ -440,19 +440,19 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
      */
     private fun appActions(app: AppEntry, item: HomeItem?): List<MenuEntry> = buildList {
         val editable = !prefs.homeLocked
-        if (item == null && editable) add(MenuEntry("Ajouter à l'accueil", R.drawable.ic_menu_add_home) { addToHome(app) })
-        add(MenuEntry("Modifier", R.drawable.ic_menu_edit) { EditAppActivity.open(this@HomeActivity, app) })
-        if (item == null || editable) add(MenuEntry("Masquer", R.drawable.ic_menu_hide) { hideApp(app) })
+        if (item == null && editable) add(MenuEntry(getString(R.string.menu_add_home), R.drawable.ic_menu_add_home) { addToHome(app) })
+        add(MenuEntry(getString(R.string.menu_edit), R.drawable.ic_menu_edit) { EditAppActivity.open(this@HomeActivity, app) })
+        if (item == null || editable) add(MenuEntry(getString(R.string.menu_hide), R.drawable.ic_menu_hide) { hideApp(app) })
         add(
-            MenuEntry("Infos de l'appli", R.drawable.ic_menu_info) {
+            MenuEntry(getString(R.string.menu_app_info), R.drawable.ic_menu_info) {
                 repo.launcherApps.startAppDetailsActivity(app.component, app.user, null, null)
             },
         )
         if (item != null) {
-            if (editable) add(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) })
+            if (editable) add(MenuEntry(getString(R.string.menu_remove), R.drawable.ic_menu_remove) { removeItem(item) })
         } else {
             add(
-                MenuEntry("Désinstaller", R.drawable.ic_menu_uninstall) {
+                MenuEntry(getString(R.string.menu_uninstall), R.drawable.ic_menu_uninstall) {
                     startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null)))
                 },
             )
@@ -462,7 +462,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private fun hideApp(app: AppEntry) {
         prefs.setHidden(app.key, true)
         applyNow()
-        toast("« ${app.label} » masquée — Réglages › Apps masquées pour la réafficher")
+        toast(getString(R.string.toast_app_hidden, app.label))
     }
 
     private fun openDrawer() {
@@ -482,7 +482,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private fun addToHome(app: AppEntry) {
         val cell = GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows)
         if (cell == null) {
-            toast("Plus de place sur l'accueil")
+            toast(getString(R.string.toast_home_full))
             return
         }
         addItem(HomeItem(store.nextId(), ItemType.APP, cell, app.component, app.userSerial))
@@ -493,7 +493,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         val cell = at.takeIf { GridMath.isFree(it, occupied(), prefs.cols, prefs.rows) }
             ?: GridMath.findFree(1, 1, occupied(), prefs.cols, prefs.rows)
         if (cell == null) {
-            toast("Plus de place sur l'accueil")
+            toast(getString(R.string.toast_home_full))
             return
         }
         addItem(HomeItem(store.nextId(), ItemType.DRAWER, cell))
@@ -526,7 +526,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         val cell = GridMath.findFree(w, h, occupied(), prefs.cols, prefs.rows)
         if (cell == null) {
             widgets.delete(id)
-            toast("Pas assez de place pour ce widget ($w × $h cases)")
+            toast(getString(R.string.toast_widget_no_room, w, h))
             return
         }
         addItem(HomeItem(store.nextId(), ItemType.WIDGET, cell, widgetId = id, provider = info.provider))
@@ -594,30 +594,30 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onDoubleTap() {
         if (!LockService.lock()) {
-            toast("Active « Paillasson — verrouillage » dans Accessibilité")
+            toast(getString(R.string.toast_enable_lock))
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
     }
 
     override fun onEmptyLongPress(x: Float, y: Float) {
         val cell = workspace.cellAt(x, y)
-        val wallpaper = MenuEntry("Fond d'écran", R.drawable.ic_menu_wallpaper) {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
+        val wallpaper = MenuEntry(getString(R.string.menu_wallpaper), R.drawable.ic_menu_wallpaper) {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.menu_wallpaper)))
         }
-        val settings = MenuEntry("Réglages", R.drawable.ic_menu_settings) {
+        val settings = MenuEntry(getString(R.string.menu_settings), R.drawable.ic_menu_settings) {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         val entries = if (prefs.homeLocked) {
             listOf(
-                MenuEntry("Déverrouiller l'accueil", R.drawable.ic_menu_unlock) { setLocked(false) },
+                MenuEntry(getString(R.string.menu_unlock_home), R.drawable.ic_menu_unlock) { setLocked(false) },
                 wallpaper,
                 settings,
             )
         } else {
             listOf(
-                MenuEntry("Ajouter un widget", R.drawable.ic_menu_widget) { openWidgets() },
-                MenuEntry("Ajouter le bouton tiroir", R.drawable.ic_menu_drawer) { addDrawerButton(cell) },
-                MenuEntry("Verrouiller l'accueil", R.drawable.ic_menu_lock) { setLocked(true) },
+                MenuEntry(getString(R.string.menu_add_widget), R.drawable.ic_menu_widget) { openWidgets() },
+                MenuEntry(getString(R.string.menu_add_drawer_button), R.drawable.ic_menu_drawer) { addDrawerButton(cell) },
+                MenuEntry(getString(R.string.menu_lock_home), R.drawable.ic_menu_lock) { setLocked(true) },
                 wallpaper,
                 settings,
             )
@@ -629,7 +629,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         prefs.homeLocked = locked
         appliedVersion = prefs.version
         rebuildWorkspace()
-        toast(if (locked) "Accueil verrouillé" else "Accueil déverrouillé")
+        toast(getString(if (locked) R.string.toast_home_locked else R.string.toast_home_unlocked))
     }
 
     override fun onEmptyTap(rawX: Float, rawY: Float) {
@@ -658,7 +658,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             ItemType.APP -> findApp(item)?.let { app -> menus.showApp(drag.view, app, appActions(app, item)) }
             ItemType.SHORTCUT -> menus.show(
                 drag.view,
-                listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
+                listOf(MenuEntry(getString(R.string.menu_remove), R.drawable.ic_menu_remove) { removeItem(item) }),
             )
             ItemType.WIDGET -> if (item.widgetId >= 0 && widgets.infoFor(item.widgetId) != null) {
                 enterResize(item)
@@ -666,14 +666,14 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
                 menus.show(
                     drag.view,
                     listOf(
-                        MenuEntry("Réactiver", R.drawable.ic_menu_widget) { reactivate(item) },
-                        MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) },
+                        MenuEntry(getString(R.string.menu_reactivate), R.drawable.ic_menu_widget) { reactivate(item) },
+                        MenuEntry(getString(R.string.menu_remove), R.drawable.ic_menu_remove) { removeItem(item) },
                     ),
                 )
             }
             ItemType.DRAWER -> menus.show(
                 drag.view,
-                listOf(MenuEntry("Retirer de l'accueil", R.drawable.ic_menu_remove) { removeItem(item) }),
+                listOf(MenuEntry(getString(R.string.menu_remove), R.drawable.ic_menu_remove) { removeItem(item) }),
             )
         }
     }
@@ -694,7 +694,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             return
         }
         if (!GridMath.isFree(target, occupied(), prefs.cols, prefs.rows)) {
-            toast("Pas la place ici")
+            toast(getString(R.string.toast_no_room_here))
             return
         }
         when (item.type) {

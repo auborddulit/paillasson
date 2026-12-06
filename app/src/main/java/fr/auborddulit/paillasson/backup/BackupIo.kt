@@ -28,7 +28,7 @@ class BackupIo(private val context: Context) {
         out.use { it.write(text.toByteArray()) }
     }
 
-    /** @throws IllegalArgumentException si le fichier n'est pas une sauvegarde Paillasson. */
+    /** @throws Backup.BackupException si le fichier n'est pas une sauvegarde Paillasson. */
     fun read(uri: Uri): Backup.Content {
         val input = context.contentResolver.openInputStream(uri) ?: error("Fichier inaccessible")
         return Backup.decode(input.use { it.readBytes().decodeToString() })

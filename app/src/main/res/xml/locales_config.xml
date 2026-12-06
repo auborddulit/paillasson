@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Langues proposées dans Paramètres › Système › Langues des applis (Android 13+).
+     Ajouter ici chaque nouvelle traduction (values-<langue>/strings.xml). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="fr" />
+</locale-config>

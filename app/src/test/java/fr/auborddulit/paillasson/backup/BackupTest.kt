@@ -44,12 +44,10 @@ class BackupTest {
 
     @Test
     fun rejectsOtherFiles() {
-        assertThrows(IllegalArgumentException::class.java) { Backup.decode("pas du json") }
-        assertThrows(IllegalArgumentException::class.java) { Backup.decode("""{"format":"neo","version":1}""") }
-        val newer = assertThrows(IllegalArgumentException::class.java) {
-            Backup.decode("""{"format":"paillasson","version":99}""")
-        }
-        assertTrue(newer.message!!.contains("plus récente"))
+        fun reason(text: String) = assertThrows(Backup.BackupException::class.java) { Backup.decode(text) }.reason
+        assertEquals(Backup.BackupException.Reason.NOT_A_BACKUP, reason("pas du json"))
+        assertEquals(Backup.BackupException.Reason.NOT_A_BACKUP, reason("""{"format":"neo","version":1}"""))
+        assertEquals(Backup.BackupException.Reason.TOO_NEW, reason("""{"format":"paillasson","version":99}"""))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.widgets
 
+import fr.auborddulit.paillasson.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -31,7 +32,7 @@ class WidgetPlaceholderView(context: Context, label: String) : FrameLayout(conte
         }
         addView(
             TextView(context).apply {
-                text = "Touche pour réactiver\n« $label »"
+                text = context.getString(R.string.widget_reactivate, label)
                 gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 textSize = 13f
@@ -41,7 +42,7 @@ class WidgetPlaceholderView(context: Context, label: String) : FrameLayout(conte
         )
         isClickable = true
         isLongClickable = true
-        contentDescription = "Widget $label à réactiver"
+        contentDescription = context.getString(R.string.widget_reactivate_description, label)
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {

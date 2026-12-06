@@ -22,6 +22,11 @@ object Backup {
 
     class Content(val layout: JSONArray, val prefs: Map<String, Any>, val exported: String)
 
+    /** Fichier refusé ; l'écran traduit la raison en message. */
+    class BackupException(val reason: Reason) : IllegalArgumentException(reason.name) {
+        enum class Reason { NOT_A_BACKUP, TOO_NEW }
+    }
+
     fun encode(layout: JSONArray, prefs: Map<String, *>, appVersion: String, exported: String): String =
         JSONObject()
             .put("format", FORMAT)
@@ -32,19 +37,15 @@ object Backup {
             .put("prefs", encodePrefs(prefs))
             .toString(2)
 
-    /** @throws IllegalArgumentException avec un message à montrer si le fichier ne convient pas. */
+    /** @throws BackupException si le fichier ne convient pas. */
     fun decode(text: String): Content {
         val o = try {
             JSONObject(text)
         } catch (e: JSONException) {
-            throw IllegalArgumentException("Ce fichier n'est pas une sauvegarde Paillasson")
+            throw BackupException(BackupException.Reason.NOT_A_BACKUP)
         }
-        if (o.optString("format") != FORMAT) {
-            throw IllegalArgumentException("Ce fichier n'est pas une sauvegarde Paillasson")
-        }
-        if (o.optInt("version", 0) > VERSION) {
-            throw IllegalArgumentException("Sauvegarde faite par une version plus récente de Paillasson : mets l'app à jour")
-        }
+        if (o.optString("format") != FORMAT) throw BackupException(BackupException.Reason.NOT_A_BACKUP)
+        if (o.optInt("version", 0) > VERSION) throw BackupException(BackupException.Reason.TOO_NEW)
         return Content(
             layout = o.optJSONArray("layout") ?: JSONArray(),
             prefs = decodePrefs(o.optJSONObject("prefs") ?: JSONObject()),

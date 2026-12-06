@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.icons
 
+import fr.auborddulit.paillasson.R
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -39,7 +40,7 @@ class IconPickerActivity : Activity() {
         icons = IconProvider(this, prefs).apply { reload() }
 
         search = EditText(this).apply {
-            hint = "Rechercher une icône"
+            hint = getString(R.string.icon_search_hint)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             isSingleLine = true
             setText(normalize(intent.getStringExtra(EXTRA_QUERY).orEmpty()))
@@ -47,7 +48,7 @@ class IconPickerActivity : Activity() {
         count = TextView(this).apply {
             textSize = 12f
             alpha = 0.7f
-            text = "Chargement des icônes…"
+            text = getString(R.string.icon_loading)
         }
         // Fond sombre fixe : les icônes d'Arcticons sont blanches, quel que soit le thème.
         val grid = RecyclerView(this).apply {
@@ -92,9 +93,9 @@ class IconPickerActivity : Activity() {
         val shown = if (q.isEmpty()) all else all.filter { it.second.contains(q) }
         adapter.submit(shown.map { it.first })
         count.text = when {
-            all.isEmpty() -> "Aucune icône dans ce pack"
-            shown.isEmpty() -> "Aucune icône pour « $q » : raccourcis la recherche"
-            else -> "${shown.size} icône(s)"
+            all.isEmpty() -> getString(R.string.icon_none_in_pack)
+            shown.isEmpty() -> getString(R.string.icon_none_for_query, q)
+            else -> resources.getQuantityString(R.plurals.icon_count, shown.size, shown.size)
         }
     }
 

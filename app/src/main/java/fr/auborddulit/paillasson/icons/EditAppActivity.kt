@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.icons
 
+import fr.auborddulit.paillasson.R
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -67,7 +68,7 @@ class EditAppActivity : Activity() {
         })
 
         col.addView(TextView(this).apply {
-            text = "Modifier « ${app.originalLabel} »"
+            text = getString(R.string.edit_title, app.originalLabel)
             textSize = 22f
             setPadding(0, 0, 0, dpi(16f))
         })
@@ -87,7 +88,7 @@ class EditAppActivity : Activity() {
         })
         refreshPreview()
 
-        col.addView(TextView(this).apply { text = "Nom affiché" })
+        col.addView(TextView(this).apply { text = getString(R.string.edit_name) })
         nameField = EditText(this).apply {
             hint = app.originalLabel
             setText(prefs.labels()[app.key].orEmpty())
@@ -96,32 +97,32 @@ class EditAppActivity : Activity() {
         }
         col.addView(nameField, matchWidth())
         col.addView(TextView(this).apply {
-            text = "Vide : nom d'origine de l'app."
+            text = getString(R.string.edit_name_help)
             textSize = 12f
             alpha = 0.7f
             setPadding(0, 0, 0, dpi(16f))
         })
 
-        col.addView(TextView(this).apply { text = "Icône" })
+        col.addView(TextView(this).apply { text = getString(R.string.edit_icon) })
         if (icons.packName.isNotEmpty()) {
-            button(col, "Choisir dans le pack d'icônes…") {
+            button(col, getString(R.string.edit_icon_pack)) {
                 startActivityForResult(
                     Intent(this, IconPickerActivity::class.java).putExtra(IconPickerActivity.EXTRA_QUERY, app.originalLabel),
                     REQ_PACK,
                 )
             }
         }
-        button(col, "Image de la galerie…") {
+        button(col, getString(R.string.edit_icon_gallery)) {
             startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),
                 REQ_IMAGE,
             )
         }
-        button(col, "Icône d'origine de l'app") {
+        button(col, getString(R.string.edit_icon_original)) {
             choice = IconProvider.CHOICE_SYSTEM
             refreshPreview()
         }
-        button(col, "Icône automatique (pack, sinon origine)") {
+        button(col, getString(R.string.edit_icon_auto)) {
             choice = null
             refreshPreview()
         }
@@ -132,12 +133,12 @@ class EditAppActivity : Activity() {
             setPadding(0, dpi(24f), 0, 0)
         }
         actions.addView(Button(this).apply {
-            text = "Annuler"
+            text = getString(R.string.action_cancel)
             isAllCaps = false
             setOnClickListener { finish() }
         })
         actions.addView(Button(this).apply {
-            text = "Enregistrer"
+            text = getString(R.string.action_save)
             isAllCaps = false
             setOnClickListener { save() }
         })
@@ -190,7 +191,7 @@ class EditAppActivity : Activity() {
             REQ_IMAGE -> data.data?.let { uri ->
                 val name = saveImage(uri)
                 if (name == null) {
-                    toast("Image illisible")
+                    toast(getString(R.string.toast_image_unreadable))
                 } else {
                     // Une image choisie puis abandonnée (Annuler) est effacée au prochain choix.
                     choice?.takeIf { it.startsWith(IconProvider.PREFIX_FILE) && it != prefs.overrides()[app.key] }

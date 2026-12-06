@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.home
 
+import fr.auborddulit.paillasson.R
 import android.app.Activity
 import android.content.Context
 import android.graphics.Rect
@@ -44,7 +45,7 @@ class ItemMenus(
                 try {
                     repo.launcherApps.startShortcut(s, r, null)
                 } catch (e: Exception) {
-                    activity.toast("Raccourci indisponible")
+                    activity.toast(activity.getString(R.string.toast_shortcut_unavailable))
                 }
                 true
             }

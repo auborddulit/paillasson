@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.settings
 
+import fr.auborddulit.paillasson.R
 import android.app.Activity
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -32,12 +33,12 @@ class HiddenAppsActivity : Activity() {
         val apps = AppRepository(this).loadAll(prefs.labels()).sortedBy { if (it.key in hidden) 0 else 1 }
 
         val title = TextView(this).apply {
-            text = "Apps masquées"
+            text = getString(R.string.label_hidden_apps)
             textSize = 22f
             setPadding(dpi(20f), dpi(16f), dpi(20f), dpi(4f))
         }
         val hint = TextView(this).apply {
-            text = "Une app masquée disparaît du tiroir et de l'accueil. Elle reste installée."
+            text = getString(R.string.hidden_help)
             textSize = 13f
             alpha = 0.7f
             setPadding(dpi(20f), 0, dpi(20f), dpi(8f))
@@ -98,7 +99,7 @@ class HiddenAppsActivity : Activity() {
             holder.label.text = app.label
             holder.toggle.setOnCheckedChangeListener(null)
             holder.toggle.isChecked = app.key in prefs.hiddenApps()
-            holder.toggle.contentDescription = "Masquer ${app.label}"
+            holder.toggle.contentDescription = getString(R.string.hidden_toggle_description, app.label)
             holder.toggle.setOnCheckedChangeListener { _, checked -> prefs.setHidden(app.key, checked) }
             holder.row.setOnClickListener { holder.toggle.toggle() }
         }

@@ -1,5 +1,7 @@
 # Paillasson
 
+<img src="docs/icon.png" alt="" width="96" align="right">
+
 Un launcher Android minimal, fait pour un seul usage : **une page d'accueil en grille avec des
 widgets et des icônes posés librement, et un tiroir d'applications de A à Z.** Rien d'autre :
 pas de dock, pas de dossiers, pas de flux, pas de recherche web.
@@ -91,6 +93,31 @@ La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), 
 - **v0.2** — réglages d'affichage : libellés, tailles de texte, hauteur des lignes, thème, widgets pleine largeur, verrouillage, ajout auto des apps, fond du tiroir ✔
 - **v0.3** — raccourcis et widgets épinglés, apps masquées, renommer une app, choisir son icône (pack, galerie, origine) ✔
 - **v0.4** — glisser une app depuis le tiroir et un widget depuis la liste ; export / import JSON, Seedvault, réactivation des widgets après restauration ✔
+
+## Langues / Translations
+
+Paillasson est en **anglais** (langue par défaut) et en **français**. Il suit la langue du
+téléphone, ou celle choisie pour lui seul dans Paramètres › Système › Langues › Langues des applis
+(Android 13+).
+
+### Translating Paillasson
+
+All texts live in two kinds of files:
+
+- `app/src/main/res/values/strings.xml`: English, the reference;
+- `app/src/main/res/values-<lang>/strings.xml`: one per translation (`values-fr` for French,
+  `values-de` for German, `values-pt-rBR` for Brazilian Portuguese…).
+
+To add a language:
+
+1. Copy `values/strings.xml` to `values-<lang>/strings.xml` and translate every text. Do not copy
+   `app_name` (it is marked `translatable="false"`).
+2. Keep the placeholders as they are (`%1$s`, `%1$d`, `%%`) and escape apostrophes (`\'`).
+3. Add the language to `app/src/main/res/xml/locales_config.xml` (`<locale android:name="<lang>" />`).
+4. Open a pull request. The tests (`TranslationsTest`) check that every text exists, with the same
+   placeholders, and that the language is declared; GitHub Actions runs them on each pull request.
+
+When a text is added or changed in English, the same key must be updated in every translation.
 
 ## Licence
 

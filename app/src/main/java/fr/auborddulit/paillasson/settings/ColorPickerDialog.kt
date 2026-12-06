@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.settings
 
+import fr.auborddulit.paillasson.R
 import android.app.AlertDialog
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
@@ -103,10 +104,10 @@ object ColorPickerDialog {
         }
 
         AlertDialog.Builder(context)
-            .setTitle("Couleur du fond du tiroir")
+            .setTitle(R.string.color_title)
             .setView(content)
-            .setPositiveButton("OK") { _, _ -> onPicked(selected) }
-            .setNegativeButton("Annuler", null)
+            .setPositiveButton(R.string.action_ok) { _, _ -> onPicked(selected) }
+            .setNegativeButton(R.string.action_cancel, null)
             .show()
     }
 }

@@ -12,9 +12,11 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
+        tools:targetApi="33"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.Paillasson">
 
@@ -53,18 +55,18 @@
         <activity
             android:name=".settings.HiddenAppsActivity"
             android:exported="false"
-            android:label="Apps masquées" />
+            android:label="@string/label_hidden_apps" />
 
         <activity
             android:name=".icons.EditAppActivity"
             android:exported="false"
-            android:label="Modifier"
+            android:label="@string/label_edit_app"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".icons.IconPickerActivity"
             android:exported="false"
-            android:label="Choisir une icône"
+            android:label="@string/label_icon_picker"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- « Ajouter à l'écran d'accueil » demandé par une app : sans fenêtre, posé directement -->

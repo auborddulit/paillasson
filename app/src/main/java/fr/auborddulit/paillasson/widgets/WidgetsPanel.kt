@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.widgets
 
+import fr.auborddulit.paillasson.R
 import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
@@ -54,12 +55,12 @@ class WidgetsPanel(context: Context, private val actions: Actions) : FrameLayout
 
         column.orientation = LinearLayout.VERTICAL
         column.addView(TextView(context).apply {
-            text = "Ajouter un widget"
+            text = context.getString(R.string.menu_add_widget)
             textSize = 22f
             setPadding(context.dpi(20f), context.dpi(8f), context.dpi(20f), context.dpi(2f))
         })
         column.addView(TextView(context).apply {
-            text = "Toucher : première place libre · Appui long : glisser à l'endroit voulu"
+            text = context.getString(R.string.widgets_help)
             textSize = 13f
             alpha = 0.7f
             setPadding(context.dpi(20f), 0, context.dpi(20f), context.dpi(8f))

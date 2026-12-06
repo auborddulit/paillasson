@@ -7,12 +7,12 @@ import fr.auborddulit.paillasson.data.Prefs
 
 /** Réglage « Thème » : menus d'appui long, réglages et écrans de choix (pas l'accueil). */
 object Themes {
-    /** Valeur enregistrée → libellé affiché, dans l'ordre du menu. */
+    /** Valeur enregistrée → libellé affiché (texte traduit), dans l'ordre du menu. */
     val choices = listOf(
-        "system" to "Système (clair ou sombre)",
-        "dark" to "Sombre",
-        "light" to "Clair",
-        "wallpaper" to "Couleurs du fond d'écran",
+        "system" to R.string.theme_system,
+        "dark" to R.string.theme_dark,
+        "light" to R.string.theme_light,
+        "wallpaper" to R.string.theme_wallpaper,
     )
 
     fun styleFor(theme: String): Int = when (theme) {

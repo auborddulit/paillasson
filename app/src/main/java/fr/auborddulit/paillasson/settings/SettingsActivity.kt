@@ -2,6 +2,7 @@ package fr.auborddulit.paillasson.settings
 
 import android.app.Activity
 import android.app.AlertDialog
+import androidx.annotation.StringRes
 import android.content.Intent
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -20,6 +21,8 @@ import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import fr.auborddulit.paillasson.core.dp
+import fr.auborddulit.paillasson.R
+import fr.auborddulit.paillasson.backup.Backup
 import fr.auborddulit.paillasson.backup.BackupIo
 import fr.auborddulit.paillasson.core.dpi
 import fr.auborddulit.paillasson.core.toast
@@ -49,53 +52,49 @@ class SettingsActivity : Activity() {
             addView(col)
         })
 
-        heading("Réglages Paillasson")
+        heading(getString(R.string.settings_title))
 
-        section("Écran d'accueil")
-        slider("Colonnes", 3, 10, prefs.cols, "") { prefs.cols = it }
-        slider("Lignes", 6, 20, prefs.rows, "") { prefs.rows = it }
-        slider("Taille des icônes", 20, 100, prefs.iconScale, " %") { prefs.iconScale = it }
-        toggle("Afficher le nom des apps", prefs.homeLabels) { prefs.homeLabels = it }
-        slider("Taille du texte", 8, 18, prefs.homeLabelSize, " sp") { prefs.homeLabelSize = it }
-        toggle("Widgets pleine largeur (sans marge)", prefs.fullWidthWidgets) { prefs.fullWidthWidgets = it }
-        toggle("Verrouiller l'accueil (rien ne bouge)", prefs.homeLocked) { prefs.homeLocked = it }
-        toggle("Poser les nouvelles apps sur l'accueil", prefs.autoAddApps) { prefs.autoAddApps = it }
+        section(getString(R.string.settings_section_home))
+        slider(R.string.settings_columns, 3, 10, prefs.cols, ::plain) { prefs.cols = it }
+        slider(R.string.settings_rows, 6, 20, prefs.rows, ::plain) { prefs.rows = it }
+        slider(R.string.settings_icon_size, 20, 100, prefs.iconScale, ::percent) { prefs.iconScale = it }
+        toggle(R.string.settings_show_labels, prefs.homeLabels) { prefs.homeLabels = it }
+        slider(R.string.settings_text_size, 8, 18, prefs.homeLabelSize, ::sp) { prefs.homeLabelSize = it }
+        toggle(R.string.settings_full_width_widgets, prefs.fullWidthWidgets) { prefs.fullWidthWidgets = it }
+        toggle(R.string.settings_lock_home, prefs.homeLocked) { prefs.homeLocked = it }
+        toggle(R.string.settings_auto_add, prefs.autoAddApps) { prefs.autoAddApps = it }
 
-        section("Tiroir d'applications")
-        slider("Colonnes", 3, 10, prefs.drawerCols, "") { prefs.drawerCols = it }
-        slider("Taille des icônes", 20, 100, prefs.drawerIconScale, " %") { prefs.drawerIconScale = it }
-        slider("Hauteur des lignes", 60, 160, prefs.drawerRowHeight, " %") { prefs.drawerRowHeight = it }
-        toggle("Afficher le nom des apps", prefs.drawerLabels) { prefs.drawerLabels = it }
-        slider("Taille du texte", 8, 18, prefs.drawerLabelSize, " sp") { prefs.drawerLabelSize = it }
-        button("Apps masquées…") { startActivity(Intent(this, HiddenAppsActivity::class.java)) }
+        section(getString(R.string.settings_section_drawer))
+        slider(R.string.settings_columns, 3, 10, prefs.drawerCols, ::plain) { prefs.drawerCols = it }
+        slider(R.string.settings_icon_size, 20, 100, prefs.drawerIconScale, ::percent) { prefs.drawerIconScale = it }
+        slider(R.string.settings_row_height, 60, 160, prefs.drawerRowHeight, ::percent) { prefs.drawerRowHeight = it }
+        toggle(R.string.settings_show_labels, prefs.drawerLabels) { prefs.drawerLabels = it }
+        slider(R.string.settings_text_size, 8, 18, prefs.drawerLabelSize, ::sp) { prefs.drawerLabelSize = it }
+        button(getString(R.string.settings_hidden_apps)) { startActivity(Intent(this, HiddenAppsActivity::class.java)) }
         colorRow()
-        slider("Opacité du fond", 0, 100, prefs.drawerBgOpacity, " %") { prefs.drawerBgOpacity = it }
+        slider(R.string.settings_bg_opacity, 0, 100, prefs.drawerBgOpacity, ::percent) { prefs.drawerBgOpacity = it }
 
-        section("Apparence")
-        choice("Thème des menus et des réglages", Themes.choices, prefs.theme) {
+        section(getString(R.string.settings_section_appearance))
+        choice(getString(R.string.settings_theme), Themes.choices.map { it.first to getString(it.second) }, prefs.theme) {
             prefs.theme = it
             recreate()
         }
 
-        section("Icônes")
-        val packs = listOf("" to "Icônes système") + IconProvider(this, prefs).installedPacks()
-        choice("Pack d'icônes", packs, prefs.iconPack.orEmpty()) { prefs.iconPack = it }
-        toggle("Apps absentes du pack : icône monochrome", prefs.monoFallback) { prefs.monoFallback = it }
+        section(getString(R.string.settings_section_icons))
+        val packs = listOf("" to getString(R.string.settings_system_icons)) + IconProvider(this, prefs).installedPacks()
+        choice(getString(R.string.settings_icon_pack), packs, prefs.iconPack.orEmpty()) { prefs.iconPack = it }
+        toggle(R.string.settings_mono_fallback, prefs.monoFallback) { prefs.monoFallback = it }
 
-        section("Gestes")
-        text("Glisser vers le haut : tiroir · vers le bas : notifications · double-tap : verrouiller · appui long : menu.")
+        section(getString(R.string.settings_section_gestures))
+        text(getString(R.string.settings_gestures_help))
         lockStatus = text("")
-        button("Autoriser le verrouillage par double-tap") {
+        button(getString(R.string.settings_lock_allow)) {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        section("Sauvegarde")
-        text(
-            "Accueil, réglages, noms, icônes choisies et apps masquées, dans un fichier .json " +
-                "(par exemple sur ton Nextcloud). Les images de la galerie n'y sont pas, et les widgets " +
-                "seront à réactiver d'une touche sur un autre téléphone.",
-        ).alpha = 0.8f
-        button("Exporter la configuration…") {
+        section(getString(R.string.settings_section_backup))
+        text(getString(R.string.settings_backup_help)).alpha = 0.8f
+        button(getString(R.string.settings_export)) {
             val day = SimpleDateFormat("yyyy-MM-dd", Locale.FRANCE).format(Date())
             startActivityForResult(
                 Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -105,7 +104,7 @@ class SettingsActivity : Activity() {
                 REQ_EXPORT,
             )
         }
-        button("Importer une configuration…") {
+        button(getString(R.string.settings_import)) {
             startActivityForResult(
                 Intent(Intent.ACTION_OPEN_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
@@ -115,12 +114,12 @@ class SettingsActivity : Activity() {
             )
         }
 
-        section("Système")
-        button("Choisir Paillasson comme écran d'accueil") {
+        section(getString(R.string.settings_section_system))
+        button(getString(R.string.settings_set_default)) {
             startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
         }
-        button("Changer le fond d'écran") {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), "Fond d'écran"))
+        button(getString(R.string.settings_change_wallpaper)) {
+            startActivity(Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), getString(R.string.menu_wallpaper)))
         }
 
         val version = try {
@@ -128,16 +127,12 @@ class SettingsActivity : Activity() {
         } catch (e: Exception) {
             "?"
         }
-        text("Version $version").alpha = 0.6f
+        text(getString(R.string.settings_version, version)).alpha = 0.6f
     }
 
     override fun onResume() {
         super.onResume()
-        lockStatus.text = if (LockService.isRunning) {
-            "Verrouillage par double-tap : actif ✓"
-        } else {
-            "Verrouillage par double-tap : à autoriser (Accessibilité → « Paillasson — verrouillage »)"
-        }
+        lockStatus.text = getString(if (LockService.isRunning) R.string.settings_lock_on else R.string.settings_lock_off)
     }
 
     @Deprecated("Deprecated in Java")
@@ -149,36 +144,43 @@ class SettingsActivity : Activity() {
         when (requestCode) {
             REQ_EXPORT -> try {
                 io.export(uri)
-                toast("Configuration exportée")
+                toast(getString(R.string.backup_exported))
             } catch (e: Exception) {
-                toast("Export impossible : ${e.message}")
+                toast(getString(R.string.backup_export_failed, e.message.orEmpty()))
             }
             REQ_IMPORT -> {
                 val content = try {
                     io.read(uri)
-                } catch (e: IllegalArgumentException) {
-                    toast(e.message ?: "Fichier illisible")
+                } catch (e: Backup.BackupException) {
+                    toast(
+                        getString(
+                            when (e.reason) {
+                                Backup.BackupException.Reason.NOT_A_BACKUP -> R.string.backup_not_paillasson
+                                Backup.BackupException.Reason.TOO_NEW -> R.string.backup_too_new
+                            },
+                        ),
+                    )
                     return
                 } catch (e: Exception) {
-                    toast("Fichier illisible")
+                    toast(getString(R.string.backup_unreadable))
                     return
                 }
-                val date = content.exported.replace('T', ' ').ifEmpty { "date inconnue" }
+                val date = content.exported.replace('T', ' ').ifEmpty { getString(R.string.backup_unknown_date) }
                 AlertDialog.Builder(this)
-                    .setTitle("Importer la sauvegarde ?")
-                    .setMessage("L'accueil et tous les réglages seront remplacés par ceux de la sauvegarde du $date.")
-                    .setPositiveButton("Remplacer") { _, _ ->
+                    .setTitle(R.string.backup_import_title)
+                    .setMessage(getString(R.string.backup_import_message, date))
+                    .setPositiveButton(R.string.backup_replace) { _, _ ->
                         val widgets = io.apply(content)
                         toast(
                             if (widgets > 0) {
-                                "Configuration importée : $widgets widget(s) à réactiver d'une touche sur l'accueil"
+                                resources.getQuantityString(R.plurals.backup_imported_widgets, widgets, widgets)
                             } else {
-                                "Configuration importée"
+                                getString(R.string.backup_imported)
                             },
                         )
                         recreate()
                     }
-                    .setNegativeButton("Annuler", null)
+                    .setNegativeButton(R.string.action_cancel, null)
                     .show()
             }
         }
@@ -214,15 +216,21 @@ class SettingsActivity : Activity() {
         return v
     }
 
-    private fun slider(label: String, min: Int, max: Int, value: Int, unit: String, onSet: (Int) -> Unit) {
-        val title = text("$label : $value$unit")
+    // Valeurs des curseurs, au format de la langue (« 62 % » en français, « 62% » en anglais).
+    private fun plain(v: Int) = v.toString()
+    private fun percent(v: Int) = getString(R.string.unit_percent, v)
+    private fun sp(v: Int) = getString(R.string.unit_sp, v)
+
+    private fun slider(@StringRes labelRes: Int, min: Int, max: Int, value: Int, format: (Int) -> String, onSet: (Int) -> Unit) {
+        val label = getString(labelRes)
+        val title = text(getString(R.string.settings_value, label, format(value)))
         col.addView(SeekBar(this).apply {
             this.min = min
             this.max = max
             progress = value
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
-                    title.text = "$label : $progress$unit"
+                    title.text = getString(R.string.settings_value, label, format(progress))
                 }
 
                 override fun onStartTrackingTouch(seekBar: SeekBar) = Unit
@@ -233,9 +241,9 @@ class SettingsActivity : Activity() {
     }
 
     @Suppress("UseSwitchCompatOrMaterialCode")
-    private fun toggle(label: String, value: Boolean, onSet: (Boolean) -> Unit) {
+    private fun toggle(@StringRes label: Int, value: Boolean, onSet: (Boolean) -> Unit) {
         col.addView(Switch(this).apply {
-            text = label
+            setText(label)
             textSize = 14f
             isChecked = value
             setPadding(0, dpi(8f), 0, dpi(8f))
@@ -285,7 +293,7 @@ class SettingsActivity : Activity() {
                 setColor(0xFF000000.toInt() or c)
                 setStroke(dpi(1f), 0x80808080.toInt())
             }
-            label.text = "Couleur du fond : " + ColorPickerDialog.hex(c)
+            label.text = getString(R.string.settings_bg_color, ColorPickerDialog.hex(c))
         }
         refresh()
         val row = LinearLayout(this).apply {
