@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Surcouches de couleur d'accent, une par accent du kit graphisme, plus « Système »
+     (la couleur du téléphone, tirée du fond d'écran). -->
+<resources>
+    <style name="Accent.Sarcelle" parent="">
+        <item name="android:colorAccent">@color/kit_sarcelle</item>
+        <item name="android:colorPrimary">@color/kit_sarcelle</item>
+        <item name="paillassonSurAccent">@color/kit_sarcelle_sur_accent</item>
+    </style>
+    <style name="Accent.Bleu" parent="">
+        <item name="android:colorAccent">@color/kit_bleu</item>
+        <item name="android:colorPrimary">@color/kit_bleu</item>
+        <item name="paillassonSurAccent">@color/kit_bleu_sur_accent</item>
+    </style>
+    <style name="Accent.Prune" parent="">
+        <item name="android:colorAccent">@color/kit_prune</item>
+        <item name="android:colorPrimary">@color/kit_prune</item>
+        <item name="paillassonSurAccent">@color/kit_prune_sur_accent</item>
+    </style>
+    <style name="Accent.Cuivre" parent="">
+        <item name="android:colorAccent">@color/kit_cuivre</item>
+        <item name="android:colorPrimary">@color/kit_cuivre</item>
+        <item name="paillassonSurAccent">@color/kit_cuivre_sur_accent</item>
+    </style>
+    <style name="Accent.Ocre" parent="">
+        <item name="android:colorAccent">@color/kit_ocre</item>
+        <item name="android:colorPrimary">@color/kit_ocre</item>
+        <item name="paillassonSurAccent">@color/kit_ocre_sur_accent</item>
+    </style>
+    <style name="Accent.Vert" parent="">
+        <item name="android:colorAccent">@color/kit_vert</item>
+        <item name="android:colorPrimary">@color/kit_vert</item>
+        <item name="paillassonSurAccent">@color/kit_vert_sur_accent</item>
+    </style>
+    <style name="Accent.Systeme" parent="">
+        <item name="android:colorAccent">@color/accent_systeme</item>
+        <item name="android:colorPrimary">@color/accent_systeme</item>
+        <item name="paillassonSurAccent">@color/accent_systeme_sur</item>
+    </style>
+</resources>

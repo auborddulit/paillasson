@@ -1,6 +1,8 @@
+<img src="docs/icon.png" alt="" width="96" align="right">
+
 # Paillasson
 
-<img src="docs/icon.png" alt="" width="96" align="right">
+*Entre, c'est ouvert.* — *Come in, it's open.*
 
 Un launcher Android minimal, fait pour un seul usage : **une page d'accueil en grille avec des
 widgets et des icônes posés librement, et un tiroir d'applications de A à Z.** Rien d'autre :
@@ -36,8 +38,14 @@ affiche seulement ses raccourcis.
   widgets pleine largeur, verrouillage, nouvelles apps posées automatiquement.
 - **Tiroir** : colonnes, taille des icônes, hauteur des lignes, noms (oui/non, taille du texte),
   couleur et opacité du fond.
-- **Apparence** : thème des menus et des réglages (système, sombre, clair, couleurs du fond d'écran).
 - **Icônes** : pack d'icônes, icône monochrome pour les apps absentes du pack.
+- **Apparence** (menus et réglages ; l'accueil garde le fond d'écran) : thème Système · Clair · Sombre,
+  couleur d'accent (Système, c'est-à-dire la couleur du fond d'écran, ou un des 6 accents du kit).
+- **Langue** (Android 13+) : Système · Français · English.
+- **Mes données** : sauvegarder et restaurer. **L'appli** : À propos.
+
+Les réglages, les menus et l'écran À propos suivent le [kit graphisme](https://github.com/auborddulit/kit-graphisme-app)
+commun à mes apps (sous-module `kit-graphisme-app/`). Maquettes validées : [`docs/maquettes/`](docs/maquettes/).
 
 Le double-tap passe par un service d'accessibilité (« Paillasson — verrouillage ») qui ne lit
 rien à l'écran. Contrairement à « administrateur de l'appareil », il garde l'empreinte digitale
@@ -73,7 +81,8 @@ app/src/main/java/fr/auborddulit/paillasson/
 ├─ icons/     IconProvider (packs d'icônes), EditAppActivity (nom, icône), IconPickerActivity
 ├─ system/    LockService (accessibilité), SystemActions (notifications)
 ├─ backup/    format de sauvegarde (Backup, testé), export / import (BackupIo)
-└─ settings/  SettingsActivity, HiddenAppsActivity, Themes, ColorPickerDialog
+├─ kit/       éléments du kit graphisme en vues Android (Kit : cartes, lignes, sélecteurs ; Bandeau)
+└─ settings/  SettingsActivity, AProposActivity, HiddenAppsActivity, Themes, ColorPickerDialog
 ```
 
 La disposition est enregistrée dans `layout.json` (fichiers privés de l'app), lisible à la main :
@@ -119,6 +128,12 @@ To add a language:
 
 When a text is added or changed in English, the same key must be updated in every translation.
 
+## Vie privée
+
+Rien ne sort du téléphone : Paillasson n'a pas la permission d'accéder à Internet.
+
 ## Licence
 
-GPL-3.0, voir [LICENSE](LICENSE).
+GPL-3.0, voir [LICENSE](LICENSE). Icône au trait pour [Arcticons](https://github.com/Arcticons-Team/Arcticons) :
+[`branding/arcticons/paillasson.svg`](branding/arcticons/paillasson.svg). Kit graphisme sous MIT, police Outfit sous
+SIL Open Font License 1.1.

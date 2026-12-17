@@ -10,7 +10,7 @@ import android.os.Bundle
 import fr.auborddulit.paillasson.core.Cell
 import fr.auborddulit.paillasson.core.GridMath
 import fr.auborddulit.paillasson.core.key
-import fr.auborddulit.paillasson.core.toast
+import fr.auborddulit.paillasson.core.systemToast
 import fr.auborddulit.paillasson.data.HomeItem
 import fr.auborddulit.paillasson.data.ItemType
 import fr.auborddulit.paillasson.data.LayoutStore
@@ -43,7 +43,7 @@ class PinRequestActivity : Activity() {
         }
         request = req
         if (prefs.homeLocked) {
-            toast(getString(R.string.toast_pin_locked))
+            systemToast(getString(R.string.toast_pin_locked))
             finish()
             return
         }
@@ -63,7 +63,7 @@ class PinRequestActivity : Activity() {
         val cell = store.firstFree(1, 1, prefs.cols, prefs.rows, ::isHidden)
         when {
             sc == null -> Unit
-            cell == null -> toast(getString(R.string.toast_home_full))
+            cell == null -> systemToast(getString(R.string.toast_home_full))
             req.accept() -> {
                 val serial = getSystemService(android.os.UserManager::class.java).getSerialNumberForUser(sc.userHandle)
                 store.items += HomeItem(
@@ -71,7 +71,7 @@ class PinRequestActivity : Activity() {
                     userSerial = serial, shortcutPackage = sc.`package`, shortcutId = sc.id,
                 )
                 store.save()
-                toast(getString(R.string.toast_pinned, sc.shortLabel ?: ""))
+                systemToast(getString(R.string.toast_pinned, sc.shortLabel ?: ""))
             }
         }
         finish()
@@ -89,7 +89,7 @@ class PinRequestActivity : Activity() {
         val h = GridMath.spanFor(info.minHeight, metrics.heightPixels / prefs.rows.toFloat(), prefs.rows)
         val cell = store.firstFree(w, h, prefs.cols, prefs.rows, ::isHidden)
         if (cell == null) {
-            toast(getString(R.string.toast_widget_no_room, w, h))
+            systemToast(getString(R.string.toast_widget_no_room, w, h))
             finish()
             return
         }
@@ -112,7 +112,7 @@ class PinRequestActivity : Activity() {
         if (req != null && cell != null && req.accept(extras)) {
             store.items += HomeItem(store.nextId(), ItemType.WIDGET, cell, widgetId = id, provider = info.provider)
             store.save()
-            toast(getString(R.string.toast_widget_pinned))
+            systemToast(getString(R.string.toast_widget_pinned))
         } else {
             widgets?.delete(id)
         }

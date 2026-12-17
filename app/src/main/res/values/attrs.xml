@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Couleur du texte posé sur l'accent (case choisie d'un sélecteur), fournie par la surcouche d'accent -->
+    <attr name="paillassonSurAccent" format="color" />
+</resources>

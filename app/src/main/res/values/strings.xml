@@ -26,7 +26,7 @@
     <string name="toast_cannot_open">Can\'t open %1$s</string>
     <string name="toast_shortcut_disabled">Shortcut disabled by the app</string>
     <string name="toast_shortcut_unavailable">Shortcut unavailable</string>
-    <string name="toast_app_hidden">“%1$s” hidden — Settings › Hidden apps to show it again</string>
+    <string name="toast_app_hidden">“%1$s” hidden. Settings › Hidden apps to show it again.</string>
     <string name="toast_home_full">No more room on the home screen</string>
     <string name="toast_widget_no_room">Not enough room for this widget (%1$d × %2$d cells)</string>
     <string name="toast_no_room_here">No room here</string>
@@ -60,7 +60,6 @@
     <string name="hidden_help">A hidden app disappears from the app drawer and the home screen. It stays installed.</string>
     <string name="hidden_toggle_description">Hide %1$s</string>
     <string name="color_title">App drawer background color</string>
-    <string name="settings_value">%1$s: %2$s</string>
     <string name="unit_percent">%1$d%%</string>
     <string name="unit_sp">%1$d sp</string>
     <string name="settings_section_home">Home screen</string>
@@ -69,37 +68,29 @@
     <string name="settings_icon_size">Icon size</string>
     <string name="settings_show_labels">Show app names</string>
     <string name="settings_text_size">Text size</string>
-    <string name="settings_full_width_widgets">Full-width widgets (no margin)</string>
-    <string name="settings_lock_home">Lock home screen (nothing moves)</string>
+    <string name="settings_full_width_widgets">Full-width widgets</string>
+    <string name="settings_lock_home">Lock home screen</string>
     <string name="settings_auto_add">Put newly installed apps on the home screen</string>
     <string name="settings_section_drawer">App drawer</string>
     <string name="settings_row_height">Row height</string>
-    <string name="settings_hidden_apps">Hidden apps…</string>
-    <string name="settings_bg_color">Background color: %1$s</string>
+    <string name="settings_hidden_apps">Hidden apps</string>
+    <string name="settings_bg_color">Background color</string>
     <string name="settings_bg_opacity">Background opacity</string>
-    <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_theme">Theme of menus and settings</string>
-    <string name="theme_system">System (light or dark)</string>
-    <string name="theme_dark">Dark</string>
-    <string name="theme_light">Light</string>
-    <string name="theme_wallpaper">Wallpaper colors</string>
     <string name="settings_section_icons">Icons</string>
     <string name="settings_icon_pack">Icon pack</string>
     <string name="settings_system_icons">System icons</string>
-    <string name="settings_mono_fallback">Apps missing from the pack: monochrome icon</string>
+    <string name="settings_mono_fallback">Monochrome icon</string>
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_gestures_help">Swipe up: app drawer · down: notifications · double tap: lock · long press: menu.</string>
     <string name="settings_lock_allow">Allow double tap to lock</string>
     <string name="settings_lock_on">Double tap to lock: on ✓</string>
     <string name="settings_lock_off">Double tap to lock: to allow (Accessibility → “Paillasson — lock”)</string>
-    <string name="settings_section_backup">Backup</string>
     <string name="settings_backup_help">Home screen, settings, names, chosen icons and hidden apps, in a .json file (for example on your Nextcloud). Gallery images are not included, and widgets will need a tap to reactivate on another phone.</string>
-    <string name="settings_export">Export configuration…</string>
-    <string name="settings_import">Import configuration…</string>
-    <string name="settings_section_system">System</string>
+    <string name="settings_export">Back up</string>
+    <string name="settings_import">Restore</string>
+    <string name="settings_section_system">Phone</string>
     <string name="settings_set_default">Set Paillasson as home app</string>
     <string name="settings_change_wallpaper">Change wallpaper</string>
-    <string name="settings_version">Version %1$s</string>
     <string name="backup_exported">Configuration exported</string>
     <string name="backup_export_failed">Export failed: %1$s</string>
     <string name="backup_unreadable">Unreadable file</string>
@@ -118,4 +109,18 @@
         <item quantity="one">Configuration imported: %d widget to reactivate with a tap on the home screen</item>
         <item quantity="other">Configuration imported: %d widgets to reactivate with a tap on the home screen</item>
     </plurals>
+
+    <!-- Kit graphisme : réglages, À propos, signature -->
+    <string name="settings_full_width_widgets_help">No margin on the sides</string>
+    <string name="settings_lock_home_help">Nothing moves, even with a long press</string>
+    <string name="settings_mono_fallback_help">For apps missing from the pack</string>
+    <string name="settings_export_help">Home screen, settings and icons, in a file</string>
+    <string name="settings_import_help">Replaces everything with a backup</string>
+    <string name="settings_theme_help">“System” follows your phone’s light or dark mode. For menus and settings: the home screen keeps your wallpaper.</string>
+    <string name="settings_footer">Paillasson %1$s · GPL-3.0</string>
+    <string name="signature">Come in, it\'s open.</string>
+    <string name="about_no_internet_permission">It doesn\'t even ask for that permission.</string>
+    <string name="about_replaces">Replaces Neo Launcher, without reusing its code.</string>
+    <string name="language_fr" translatable="false">Français</string>
+    <string name="language_en" translatable="false">English</string>
 </resources>
