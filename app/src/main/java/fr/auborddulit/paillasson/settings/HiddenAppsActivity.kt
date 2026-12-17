@@ -25,22 +25,18 @@ class HiddenAppsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
-        setTheme(Themes.styleFor(prefs))
+        Themes.apply(this, prefs)
         super.onCreate(savedInstanceState)
         icons = IconProvider(this, prefs).apply { reload() }
 
         val hidden = prefs.hiddenApps()
         val apps = AppRepository(this).loadAll(prefs.labels()).sortedBy { if (it.key in hidden) 0 else 1 }
 
-        val title = TextView(this).apply {
-            text = getString(R.string.label_hidden_apps)
-            textSize = 22f
-            setPadding(dpi(20f), dpi(16f), dpi(20f), dpi(4f))
-        }
+        val title = fr.auborddulit.paillasson.kit.Kit.header(this, getString(R.string.label_hidden_apps))
         val hint = TextView(this).apply {
             text = getString(R.string.hidden_help)
             textSize = 13f
-            alpha = 0.7f
+            setTextColor(getColor(io.github.auborddulit.kit.base.R.color.kit_texte_secondaire))
             setPadding(dpi(20f), 0, dpi(20f), dpi(8f))
         }
         val list = RecyclerView(this).apply {

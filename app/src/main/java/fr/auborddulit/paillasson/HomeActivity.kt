@@ -95,6 +95,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         }
 
         prefs = Prefs(this)
+        // Mode clair ou sombre des menus et réglages (réglage « Thème »), demandé une fois à Android
+        Themes.applyNightMode(this, prefs)
         repo = AppRepository(this)
         icons = IconProvider(this, prefs)
         store = LayoutStore.get(this)
@@ -452,7 +454,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             if (editable) add(MenuEntry(getString(R.string.menu_remove), R.drawable.ic_menu_remove) { removeItem(item) })
         } else {
             add(
-                MenuEntry(getString(R.string.menu_uninstall), R.drawable.ic_menu_uninstall) {
+                MenuEntry(getString(R.string.menu_uninstall), R.drawable.ic_menu_uninstall, danger = true) {
                     startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.component.packageName, null)))
                 },
             )
@@ -462,7 +464,14 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private fun hideApp(app: AppEntry) {
         prefs.setHidden(app.key, true)
         applyNow()
-        toast(getString(R.string.toast_app_hidden, app.label))
+        fr.auborddulit.paillasson.kit.Bandeau.show(
+            this,
+            getString(R.string.toast_app_hidden, app.label),
+            getString(io.github.auborddulit.kit.base.R.string.kit_annuler),
+        ) {
+            prefs.setHidden(app.key, false)
+            applyNow()
+        }
     }
 
     private fun openDrawer() {
@@ -714,13 +723,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private fun openWidgets() {
         exitResize()
         // Recréé si le thème a changé depuis la dernière ouverture.
-        if (panel == null || panelTheme != prefs.theme) {
+        if (panel == null || panelTheme != prefs.theme + prefs.accent) {
             panel?.let { root.removeView(it) }
             val p = WidgetsPanel(Themes.wrap(this, prefs), panelActions)
             root.addView(p, FrameLayout.LayoutParams(MATCH, MATCH))
             lastInsets?.let { p.setInsets(it) }
             panel = p
-            panelTheme = prefs.theme
+            panelTheme = prefs.theme + prefs.accent
         }
         panel?.open()
     }

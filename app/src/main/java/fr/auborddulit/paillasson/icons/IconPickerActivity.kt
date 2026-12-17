@@ -35,7 +35,7 @@ class IconPickerActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs = Prefs(this)
-        setTheme(Themes.styleFor(prefs))
+        Themes.apply(this, prefs)
         super.onCreate(savedInstanceState)
         icons = IconProvider(this, prefs).apply { reload() }
 
@@ -63,12 +63,17 @@ class IconPickerActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
             val pad = dpi(16f)
-            setPadding(pad, pad, pad, 0)
-            addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            setPadding(0, 0, 0, 0)
+            addView(fr.auborddulit.paillasson.kit.Kit.header(this@IconPickerActivity, getString(R.string.label_icon_picker)))
+            addView(LinearLayout(this@IconPickerActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(pad, 0, pad, 0)
+                addView(search, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(count)
             addView(grid, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply {
-                topMargin = dpi(8f)
-            })
+                    topMargin = dpi(8f)
+                })
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         }
         setContentView(root)
 
@@ -137,7 +142,7 @@ class IconPickerActivity : Activity() {
                 finish()
             }
             holder.image.setOnLongClickListener {
-                Toast.makeText(this@IconPickerActivity, name, Toast.LENGTH_SHORT).show()
+                fr.auborddulit.paillasson.kit.Bandeau.show(this@IconPickerActivity, name)
                 true
             }
         }

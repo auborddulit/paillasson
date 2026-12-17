@@ -12,6 +12,8 @@ import org.json.JSONObject
 class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("paillasson", Context.MODE_PRIVATE)
+    private val device: SharedPreferences =
+        context.getSharedPreferences("paillasson_appareil", Context.MODE_PRIVATE)
 
     private fun edit(block: SharedPreferences.Editor.() -> Unit) {
         sp.edit().apply(block).putLong(KEY_VERSION, System.nanoTime()).apply()
@@ -96,10 +98,29 @@ class Prefs(context: Context) {
 
     // ------------------------------------------------------------------ apparence
 
-    /** Thème des menus, réglages et écrans de choix : system, dark, light ou wallpaper. */
+    /**
+     * Thème des menus, réglages et écrans de choix : system, light ou dark (kit graphisme).
+     * L'ancien choix « wallpaper » (couleurs du fond d'écran) devient system, avec l'accent Système.
+     */
     var theme: String
-        get() = sp.getString("theme", null) ?: "system"
+        get() = when (val t = sp.getString("theme", null)) {
+            THEME_LIGHT, THEME_DARK -> t
+            else -> THEME_SYSTEM
+        }
         set(v) = edit { putString("theme", v) }
+
+    /** Couleur d'accent du kit : systeme (couleur du téléphone) ou sarcelle, bleu, prune, cuivre, ocre, vert. */
+    var accent: String
+        get() = sp.getString("accent", null) ?: ACCENT_SYSTEM
+        set(v) = edit { putString("accent", v) }
+
+    /**
+     * Dernier thème demandé à Android (mode clair ou sombre de l'app). Propre à ce téléphone :
+     * rangé à part, pour ne pas partir dans les sauvegardes.
+     */
+    var nightModeApplied: String?
+        get() = device.getString("night_mode_applied", null)
+        set(v) = device.edit().putString("night_mode_applied", v).apply()
 
     // ------------------------------------------------------------------ icônes
 
@@ -173,11 +194,16 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_FIRST_RUN, false)
         set(v) = edit { putBoolean(KEY_FIRST_RUN, v) }
 
-    private companion object {
-        const val KEY_VERSION = "version"
-        const val KEY_FIRST_RUN = "first_run_done"
-        const val KEY_OVERRIDES = "icon_overrides"
-        const val KEY_LABELS = "app_labels"
-        const val KEY_HIDDEN = "hidden_apps"
+    companion object {
+        const val THEME_SYSTEM = "system"
+        const val THEME_LIGHT = "light"
+        const val THEME_DARK = "dark"
+        const val ACCENT_SYSTEM = "systeme"
+
+        private const val KEY_VERSION = "version"
+        private const val KEY_FIRST_RUN = "first_run_done"
+        private const val KEY_OVERRIDES = "icon_overrides"
+        private const val KEY_LABELS = "app_labels"
+        private const val KEY_HIDDEN = "hidden_apps"
     }
 }

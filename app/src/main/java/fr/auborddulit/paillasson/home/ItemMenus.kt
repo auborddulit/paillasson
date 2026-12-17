@@ -16,7 +16,7 @@ import fr.auborddulit.paillasson.data.Prefs
 import fr.auborddulit.paillasson.settings.Themes
 
 /** Une ligne de menu : libellé, icône (trait fin, res/drawable/ic_menu_*), action. */
-class MenuEntry(val title: String, @DrawableRes val icon: Int, val action: () -> Unit)
+class MenuEntry(val title: String, @DrawableRes val icon: Int, val danger: Boolean = false, val action: () -> Unit)
 
 /** Menus d'appui long : sur une app (raccourcis + actions), sur l'accueil vide, etc. */
 class ItemMenus(
@@ -83,8 +83,18 @@ class ItemMenus(
     /** Les icônes sont chargées avec le contexte du thème : elles prennent la couleur du texte. */
     private fun addAll(ctx: Context, popup: PopupMenu, entries: List<MenuEntry>) {
         for (e in entries) {
-            val item = popup.menu.add(e.title)
+            // « Désinstaller » en rouge d'erreur du kit : ce qui ne se défait pas se voit
+            val title: CharSequence = if (e.danger) {
+                android.text.SpannableString(e.title).apply {
+                    setSpan(android.text.style.ForegroundColorSpan(ctx.getColor(io.github.auborddulit.kit.base.R.color.kit_erreur)),
+                        0, length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+            } else {
+                e.title
+            }
+            val item = popup.menu.add(title)
             ctx.getDrawable(e.icon)?.let { item.setIcon(it) }
+            if (e.danger) item.iconTintList = android.content.res.ColorStateList.valueOf(ctx.getColor(io.github.auborddulit.kit.base.R.color.kit_erreur))
             item.setOnMenuItemClickListener {
                 e.action()
                 true

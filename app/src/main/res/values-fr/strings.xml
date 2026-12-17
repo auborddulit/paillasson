@@ -25,7 +25,7 @@
     <string name="toast_cannot_open">Impossible d\'ouvrir %1$s</string>
     <string name="toast_shortcut_disabled">Raccourci désactivé par l\'app</string>
     <string name="toast_shortcut_unavailable">Raccourci indisponible</string>
-    <string name="toast_app_hidden">« %1$s » masquée — Réglages › Apps masquées pour la réafficher</string>
+    <string name="toast_app_hidden">« %1$s » masquée. Réglages › Apps masquées pour la revoir.</string>
     <string name="toast_home_full">Plus de place sur l\'accueil</string>
     <string name="toast_widget_no_room">Pas assez de place pour ce widget (%1$d × %2$d cases)</string>
     <string name="toast_no_room_here">Pas la place ici</string>
@@ -59,7 +59,6 @@
     <string name="hidden_help">Une app masquée disparaît du tiroir et de l\'accueil. Elle reste installée.</string>
     <string name="hidden_toggle_description">Masquer %1$s</string>
     <string name="color_title">Couleur du fond du tiroir</string>
-    <string name="settings_value">%1$s : %2$s</string>
     <string name="unit_percent">%1$d %%</string>
     <string name="unit_sp">%1$d sp</string>
     <string name="settings_section_home">Écran d\'accueil</string>
@@ -68,37 +67,29 @@
     <string name="settings_icon_size">Taille des icônes</string>
     <string name="settings_show_labels">Afficher le nom des apps</string>
     <string name="settings_text_size">Taille du texte</string>
-    <string name="settings_full_width_widgets">Widgets pleine largeur (sans marge)</string>
-    <string name="settings_lock_home">Verrouiller l\'accueil (rien ne bouge)</string>
+    <string name="settings_full_width_widgets">Widgets pleine largeur</string>
+    <string name="settings_lock_home">Verrouiller l\'accueil</string>
     <string name="settings_auto_add">Poser les nouvelles apps sur l\'accueil</string>
     <string name="settings_section_drawer">Tiroir d\'applications</string>
     <string name="settings_row_height">Hauteur des lignes</string>
-    <string name="settings_hidden_apps">Apps masquées…</string>
-    <string name="settings_bg_color">Couleur du fond : %1$s</string>
+    <string name="settings_hidden_apps">Apps masquées</string>
+    <string name="settings_bg_color">Couleur du fond</string>
     <string name="settings_bg_opacity">Opacité du fond</string>
-    <string name="settings_section_appearance">Apparence</string>
-    <string name="settings_theme">Thème des menus et des réglages</string>
-    <string name="theme_system">Système (clair ou sombre)</string>
-    <string name="theme_dark">Sombre</string>
-    <string name="theme_light">Clair</string>
-    <string name="theme_wallpaper">Couleurs du fond d\'écran</string>
     <string name="settings_section_icons">Icônes</string>
     <string name="settings_icon_pack">Pack d\'icônes</string>
     <string name="settings_system_icons">Icônes système</string>
-    <string name="settings_mono_fallback">Apps absentes du pack : icône monochrome</string>
+    <string name="settings_mono_fallback">Icône monochrome</string>
     <string name="settings_section_gestures">Gestes</string>
     <string name="settings_gestures_help">Glisser vers le haut : tiroir · vers le bas : notifications · double-tap : verrouiller · appui long : menu.</string>
     <string name="settings_lock_allow">Autoriser le verrouillage par double-tap</string>
     <string name="settings_lock_on">Verrouillage par double-tap : actif ✓</string>
     <string name="settings_lock_off">Verrouillage par double-tap : à autoriser (Accessibilité → « Paillasson — verrouillage »)</string>
-    <string name="settings_section_backup">Sauvegarde</string>
     <string name="settings_backup_help">Accueil, réglages, noms, icônes choisies et apps masquées, dans un fichier .json (par exemple sur ton Nextcloud). Les images de la galerie n\'y sont pas, et les widgets seront à réactiver d\'une touche sur un autre téléphone.</string>
-    <string name="settings_export">Exporter la configuration…</string>
-    <string name="settings_import">Importer une configuration…</string>
-    <string name="settings_section_system">Système</string>
+    <string name="settings_export">Sauvegarder</string>
+    <string name="settings_import">Restaurer</string>
+    <string name="settings_section_system">Téléphone</string>
     <string name="settings_set_default">Choisir Paillasson comme écran d\'accueil</string>
     <string name="settings_change_wallpaper">Changer le fond d\'écran</string>
-    <string name="settings_version">Version %1$s</string>
     <string name="backup_exported">Configuration exportée</string>
     <string name="backup_export_failed">Export impossible : %1$s</string>
     <string name="backup_unreadable">Fichier illisible</string>
@@ -117,4 +108,16 @@
         <item quantity="one">Configuration importée : %d widget à réactiver d\'une touche sur l\'accueil</item>
         <item quantity="other">Configuration importée : %d widgets à réactiver d\'une touche sur l\'accueil</item>
     </plurals>
+
+    <!-- Kit graphisme : réglages, À propos, signature -->
+    <string name="settings_full_width_widgets_help">Sans marge sur les côtés</string>
+    <string name="settings_lock_home_help">Rien ne bouge, même par appui long</string>
+    <string name="settings_mono_fallback_help">Pour les apps absentes du pack</string>
+    <string name="settings_export_help">Accueil, réglages et icônes, dans un fichier</string>
+    <string name="settings_import_help">Remplace tout par une sauvegarde</string>
+    <string name="settings_theme_help">«\u00A0Système\u00A0» suit le mode clair ou sombre du téléphone. Pour les menus et les réglages\u00A0: l\'accueil garde ton fond d\'écran.</string>
+    <string name="settings_footer">Paillasson %1$s · GPL-3.0</string>
+    <string name="signature">Entre, c\'est ouvert.</string>
+    <string name="about_no_internet_permission">Elle ne demande même pas cette permission.</string>
+    <string name="about_replaces">Remplace Neo Launcher, sans en reprendre le code.</string>
 </resources>

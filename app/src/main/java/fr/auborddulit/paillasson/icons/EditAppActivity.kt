@@ -44,7 +44,7 @@ class EditAppActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         prefs = Prefs(this)
-        setTheme(Themes.styleFor(prefs))
+        Themes.apply(this, prefs)
         super.onCreate(savedInstanceState)
         icons = IconProvider(this, prefs).apply { reload() }
 
@@ -62,15 +62,12 @@ class EditAppActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dpi(20f), dpi(16f), dpi(20f), dpi(32f))
         }
-        setContentView(ScrollView(this).apply {
+        setContentView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
-            addView(col)
-        })
-
-        col.addView(TextView(this).apply {
-            text = getString(R.string.edit_title, app.originalLabel)
-            textSize = 22f
-            setPadding(0, 0, 0, dpi(16f))
+            addView(fr.auborddulit.paillasson.kit.Kit.header(this@EditAppActivity, getString(R.string.edit_title, app.originalLabel)))
+            addView(ScrollView(this@EditAppActivity).apply { addView(col) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         })
 
         // Aperçu sur fond sombre : les icônes d'Arcticons sont blanches.
@@ -99,7 +96,7 @@ class EditAppActivity : Activity() {
         col.addView(TextView(this).apply {
             text = getString(R.string.edit_name_help)
             textSize = 12f
-            alpha = 0.7f
+            setTextColor(getColor(io.github.auborddulit.kit.base.R.color.kit_texte_secondaire))
             setPadding(0, 0, 0, dpi(16f))
         })
 
