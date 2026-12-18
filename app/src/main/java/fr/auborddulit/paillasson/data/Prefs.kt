@@ -129,7 +129,15 @@ class Prefs(context: Context) {
         get() = sp.getString("icon_pack", null)
         set(v) = edit { putString("icon_pack", v) }
 
-    /** Apps absentes du pack : utiliser la version monochrome de leur icône (Android 13+). */
+    /**
+     * Pack d'appoint : package du pack où chercher les apps absentes du premier pack
+     * (par exemple Trait d'Union à côté d'Arcticons). "" ou null = aucun.
+     */
+    var iconPackFallback: String?
+        get() = sp.getString("icon_pack_fallback", null)
+        set(v) = edit { putString("icon_pack_fallback", v) }
+
+    /** Apps absentes des packs : utiliser la version monochrome de leur icône (Android 13+). */
     var monoFallback: Boolean
         get() = sp.getBoolean("mono_fallback", true)
         set(v) = edit { putBoolean("mono_fallback", v) }

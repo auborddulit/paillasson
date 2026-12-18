@@ -78,6 +78,10 @@
     <string name="settings_section_icons">Icônes</string>
     <string name="settings_icon_pack">Pack d\'icônes</string>
     <string name="settings_system_icons">Icônes système</string>
+    <string name="settings_icon_pack_fallback">Pack d\'appoint</string>
+    <string name="settings_icon_pack_fallback_help">Pour les apps absentes du premier pack</string>
+    <string name="settings_fallback_none">Aucun</string>
+    <string name="settings_icons_order_help">Paillasson cherche d\'abord dans le pack d\'icônes, puis dans le pack d\'appoint, puis prend l\'icône de l\'app.</string>
     <string name="settings_mono_fallback">Icône monochrome</string>
     <string name="settings_section_gestures">Gestes</string>
     <string name="settings_gestures_help">Glisser vers le haut : tiroir · vers le bas : notifications · double-tap : verrouiller · appui long : menu.</string>
@@ -112,7 +116,7 @@
     <!-- Kit graphisme : réglages, À propos, signature -->
     <string name="settings_full_width_widgets_help">Sans marge sur les côtés</string>
     <string name="settings_lock_home_help">Rien ne bouge, même par appui long</string>
-    <string name="settings_mono_fallback_help">Pour les apps absentes du pack</string>
+    <string name="settings_mono_fallback_help">Pour les apps absentes des packs</string>
     <string name="settings_export_help">Accueil, réglages et icônes, dans un fichier</string>
     <string name="settings_import_help">Remplace tout par une sauvegarde</string>
     <string name="settings_theme_help">«\u00A0Système\u00A0» suit le mode clair ou sombre du téléphone. Pour les menus et les réglages\u00A0: l\'accueil garde ton fond d\'écran.</string>

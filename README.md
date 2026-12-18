@@ -19,7 +19,7 @@ pour être maintenu seul.
 | **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
 | **Widgets** | ajout (toucher : première place libre ; appui long : glisser à l'endroit voulu), déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
 | **Tiroir** | liste A → Z, colonnes, hauteur des lignes et taille du texte réglables, fond de couleur et d'opacité au choix (transparent par défaut) |
-| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), icône monochrome pour les apps absentes du pack |
+| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Trait d'Union), icône monochrome pour les apps absentes des deux |
 | **Apps** | renommer, changer l'icône (pack, galerie, icône d'origine), masquer (tiroir et accueil) |
 | **Épinglage** | « Ajouter à l'écran d'accueil » depuis une app (raccourci ou widget) : posé directement |
 | **Sauvegarde** | export / import d'un fichier .json (tout remplacer) ; Seedvault ; widgets restaurés « à réactiver » d'une touche |
@@ -38,7 +38,7 @@ affiche seulement ses raccourcis.
   widgets pleine largeur, verrouillage, nouvelles apps posées automatiquement.
 - **Tiroir** : colonnes, taille des icônes, hauteur des lignes, noms (oui/non, taille du texte),
   couleur et opacité du fond.
-- **Icônes** : pack d'icônes, icône monochrome pour les apps absentes du pack.
+- **Icônes** : pack d'icônes, pack d'appoint, icône monochrome pour les apps absentes des packs.
 - **Apparence** (menus et réglages ; l'accueil garde le fond d'écran) : thème Système · Clair · Sombre,
   couleur d'accent (Système, c'est-à-dire la couleur du fond d'écran, ou un des 6 accents du kit).
 - **Langue** (Android 13+) : Système · Français · English.
