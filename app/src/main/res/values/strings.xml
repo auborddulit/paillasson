@@ -79,6 +79,10 @@
     <string name="settings_section_icons">Icons</string>
     <string name="settings_icon_pack">Icon pack</string>
     <string name="settings_system_icons">System icons</string>
+    <string name="settings_icon_pack_fallback">Fallback pack</string>
+    <string name="settings_icon_pack_fallback_help">For apps missing from the first pack</string>
+    <string name="settings_fallback_none">None</string>
+    <string name="settings_icons_order_help">Paillasson looks in the icon pack first, then in the fallback pack, then uses the app\'s own icon.</string>
     <string name="settings_mono_fallback">Monochrome icon</string>
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_gestures_help">Swipe up: app drawer · down: notifications · double tap: lock · long press: menu.</string>
@@ -113,7 +117,7 @@
     <!-- Kit graphisme : réglages, À propos, signature -->
     <string name="settings_full_width_widgets_help">No margin on the sides</string>
     <string name="settings_lock_home_help">Nothing moves, even with a long press</string>
-    <string name="settings_mono_fallback_help">For apps missing from the pack</string>
+    <string name="settings_mono_fallback_help">For apps missing from the packs</string>
     <string name="settings_export_help">Home screen, settings and icons, in a file</string>
     <string name="settings_import_help">Replaces everything with a backup</string>
     <string name="settings_theme_help">“System” follows your phone’s light or dark mode. For menus and settings: the home screen keeps your wallpaper.</string>

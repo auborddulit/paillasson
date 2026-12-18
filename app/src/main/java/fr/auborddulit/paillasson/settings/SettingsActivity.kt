@@ -97,26 +97,36 @@ class SettingsActivity : Activity() {
 
         // --- Icônes
         section(R.string.settings_section_icons)
+        val installed = IconProvider(this@SettingsActivity, prefs).installedPacks()
+        val packs = listOf("" to getString(R.string.settings_system_icons)) + installed
+        val fallbacks = listOf("" to getString(R.string.settings_fallback_none)) + installed
         card {
-            val packs = listOf("" to getString(R.string.settings_system_icons)) + IconProvider(this@SettingsActivity, prefs).installedPacks()
-            // Pack d'icônes : 4 choix ou plus, donc une ligne qui ouvre une liste
             lateinit var packRow: Kit.Row
+            lateinit var fallbackRow: Kit.Row
+            // Pack d'icônes : 4 choix ou plus, donc une ligne qui ouvre une liste
             packRow = Kit.row(this@SettingsActivity, getString(R.string.settings_icon_pack)) {
-                val current = packs.indexOfFirst { it.first == prefs.iconPack.orEmpty() }.coerceAtLeast(0)
-                AlertDialog.Builder(this@SettingsActivity)
-                    .setTitle(R.string.settings_icon_pack)
-                    .setSingleChoiceItems(packs.map { it.second }.toTypedArray(), current) { d, which ->
-                        prefs.iconPack = packs[which].first
-                        packRow.setValue(packs[which].second)
-                        d.dismiss()
-                    }
-                    .setNegativeButton(R.string.action_cancel, null)
-                    .show()
+                choose(R.string.settings_icon_pack, packs, prefs.iconPack.orEmpty()) {
+                    prefs.iconPack = it
+                    packRow.setValue(label(packs, it))
+                }
             }
-            packRow.setValue(packs.firstOrNull { it.first == prefs.iconPack.orEmpty() }?.second)
+            packRow.setValue(label(packs, prefs.iconPack.orEmpty()))
             add(packRow.view)
+            // Pack d'appoint : pour les apps absentes du premier pack (Trait d'Union à côté d'Arcticons)
+            fallbackRow = Kit.row(
+                this@SettingsActivity, getString(R.string.settings_icon_pack_fallback),
+                sub = getString(R.string.settings_icon_pack_fallback_help),
+            ) {
+                choose(R.string.settings_icon_pack_fallback, fallbacks, prefs.iconPackFallback.orEmpty()) {
+                    prefs.iconPackFallback = it
+                    fallbackRow.setValue(label(fallbacks, it))
+                }
+            }
+            fallbackRow.setValue(label(fallbacks, prefs.iconPackFallback.orEmpty()))
+            add(fallbackRow.view)
             add(toggle(R.string.settings_mono_fallback, R.string.settings_mono_fallback_help, prefs.monoFallback) { prefs.monoFallback = it })
         }
+        col.addView(Kit.help(this, getString(R.string.settings_icons_order_help)).apply { setPadding(dpi(10f), dpi(8f), dpi(10f), 0) })
 
         // --- Gestes
         section(R.string.settings_section_gestures)
@@ -287,6 +297,22 @@ class SettingsActivity : Activity() {
     }
 
     // ------------------------------------------------------------------ éléments
+
+    /** Nom affiché d'un pack (package → nom), ou rien s'il n'est plus installé. */
+    private fun label(choices: List<Pair<String, String>>, pkg: String): String? = choices.firstOrNull { it.first == pkg }?.second
+
+    /** Liste à choix unique (4 choix ou plus). Le choix s'applique tout de suite. */
+    private fun choose(@StringRes title: Int, choices: List<Pair<String, String>>, current: String, onChoose: (String) -> Unit) {
+        val checked = choices.indexOfFirst { it.first == current }.coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), checked) { d, which ->
+                onChoose(choices[which].first)
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
 
     private fun section(@StringRes title: Int) {
         col.addView(Kit.section(this, getString(title)))

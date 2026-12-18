@@ -815,8 +815,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     private fun refresh(packageName: String?) {
-        // Mise à jour du pack d'icônes lui-même : tout recharger.
-        if (packageName != null && packageName == icons.packName) icons.reload() else icons.invalidate(packageName)
+        // Mise à jour de l'un des packs d'icônes lui-même : tout recharger.
+        if (packageName != null && icons.usesPack(packageName)) icons.reload() else icons.invalidate(packageName)
         reloadApps()
     }
 

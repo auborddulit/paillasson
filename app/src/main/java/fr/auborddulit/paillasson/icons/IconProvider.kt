@@ -27,8 +27,8 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
 /**
- * Icônes des apps : pack d'icônes (format ADW/Nova, comme Arcticons), icônes choisies à la main,
- * sinon icône système (en monochrome si demandé et disponible).
+ * Icônes des apps : icônes choisies à la main, sinon pack d'icônes (format ADW/Nova, comme Arcticons),
+ * sinon pack d'appoint (Trait d'Union par exemple), sinon icône système (en monochrome si demandé et disponible).
  *
  * Les Drawable du cache sont partagés : les vues fixent leurs bornes juste avant de dessiner.
  */
@@ -43,6 +43,13 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
     private var appFilterByPackage: Map<String, String> = emptyMap()
     private var overrides: Map<String, String> = emptyMap()
 
+    /** Pack d'appoint : seulement pour les apps absentes du premier pack. "" = aucun. */
+    var fallbackPackName: String = ""
+        private set
+    private var fallbackRes: Resources? = null
+    private var fallbackFilter: Map<String, String> = emptyMap()
+    private var fallbackFilterByPackage: Map<String, String> = emptyMap()
+
     fun reload() {
         cache.evictAll()
         overrides = prefs.overrides()
@@ -50,19 +57,44 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         packRes = null
         appFilter = emptyMap()
         appFilterByPackage = emptyMap()
-        if (packName.isEmpty()) return
-        try {
-            val res = pm.getResourcesForApplication(packName)
+        loadPack(packName)?.let { (res, map) ->
             packRes = res
-            val map = parseAppFilter(res)
             appFilter = map
-            val byPkg = HashMap<String, String>()
-            for ((comp, drawable) in map) byPkg.putIfAbsent(comp.substringBefore('/'), drawable)
-            appFilterByPackage = byPkg
-        } catch (e: Exception) {
-            Log.w(TAG, "Pack d'icônes $packName illisible", e)
+            appFilterByPackage = byPackage(map)
+        }
+        // Le même pack choisi deux fois ne sert à rien : on ignore alors le pack d'appoint.
+        fallbackPackName = prefs.iconPackFallback.orEmpty().takeIf { it != packName }.orEmpty()
+        fallbackRes = null
+        fallbackFilter = emptyMap()
+        fallbackFilterByPackage = emptyMap()
+        loadPack(fallbackPackName)?.let { (res, map) ->
+            fallbackRes = res
+            fallbackFilter = map
+            fallbackFilterByPackage = byPackage(map)
         }
     }
+
+    /** Ressources et table appfilter d'un pack installé ; null si aucun pack ou s'il est illisible. */
+    private fun loadPack(name: String): Pair<Resources, Map<String, String>>? {
+        if (name.isEmpty()) return null
+        return try {
+            val res = pm.getResourcesForApplication(name)
+            res to parseAppFilter(res, name)
+        } catch (e: Exception) {
+            Log.w(TAG, "Pack d'icônes $name illisible", e)
+            null
+        }
+    }
+
+    private fun byPackage(map: Map<String, String>): Map<String, String> {
+        val byPkg = HashMap<String, String>()
+        for ((comp, drawable) in map) byPkg.putIfAbsent(comp.substringBefore('/'), drawable)
+        return byPkg
+    }
+
+    /** Vrai si [packageName] est l'un des deux packs utilisés (sa mise à jour demande de tout recharger). */
+    fun usesPack(packageName: String): Boolean =
+        packageName.isNotEmpty() && (packageName == packName || packageName == fallbackPackName)
 
     /** Oublie les icônes d'un package (mise à jour d'app). */
     fun invalidate(packageName: String?) {
@@ -88,11 +120,14 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         return d
     }
 
-    /** Icône automatique : celle du pack si elle existe, sinon celle de l'app. */
+    /** Icône automatique : celle du pack, sinon celle du pack d'appoint, sinon celle de l'app. */
     private fun autoIcon(info: LauncherActivityInfo): Drawable {
         val comp = info.componentName
         val name = appFilter[comp.key()] ?: appFilterByPackage[comp.packageName]
-        return name?.let { packDrawable(it) } ?: fallback(info)
+        name?.let { packDrawable(it) }?.let { return it }
+        val other = fallbackFilter[comp.key()] ?: fallbackFilterByPackage[comp.packageName]
+        other?.let { drawableFrom(fallbackRes, fallbackPackName, it) }?.let { return it }
+        return fallback(info)
     }
 
     /**
@@ -132,7 +167,7 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
 
     private fun fallback(info: LauncherActivityInfo): Drawable {
         val base = info.getIcon(context.resources.displayMetrics.densityDpi)
-        if (prefs.monoFallback && packRes != null && Build.VERSION.SDK_INT >= 33 && base is AdaptiveIconDrawable) {
+        if (prefs.monoFallback && (packRes != null || fallbackRes != null) && Build.VERSION.SDK_INT >= 33 && base is AdaptiveIconDrawable) {
             base.monochrome?.let { mono ->
                 // La couche monochrome fait 108 dp dont ~66 dp utiles : on l'agrandit
                 // pour qu'elle ait la même taille que les icônes du pack.
@@ -142,10 +177,12 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         return base
     }
 
-    fun packDrawable(name: String): Drawable? {
-        val res = packRes ?: return null
+    fun packDrawable(name: String): Drawable? = drawableFrom(packRes, packName, name)
+
+    private fun drawableFrom(res: Resources?, pack: String, name: String): Drawable? {
+        if (res == null) return null
         @Suppress("DiscouragedApi")
-        val id = res.getIdentifier(name, "drawable", packName)
+        val id = res.getIdentifier(name, "drawable", pack)
         if (id == 0) return null
         return try {
             res.getDrawable(id, null)
@@ -159,7 +196,7 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         val res = packRes ?: return emptyList()
         val names = LinkedHashSet<String>()
         try {
-            openXml(res, "drawable")?.let { p ->
+            openXml(res, packName, "drawable")?.let { p ->
                 forEachItem(p) { names.add(it.getAttributeValue(null, "drawable") ?: return@forEachItem) }
             }
         } catch (e: Exception) {
@@ -169,9 +206,9 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         return names.filter { it.isNotBlank() }.sorted()
     }
 
-    private fun parseAppFilter(res: Resources): Map<String, String> {
+    private fun parseAppFilter(res: Resources, pack: String): Map<String, String> {
         val map = HashMap<String, String>()
-        val parser = openXml(res, "appfilter") ?: return map
+        val parser = openXml(res, pack, "appfilter") ?: return map
         forEachItem(parser) { p ->
             val comp = p.getAttributeValue(null, "component") ?: return@forEachItem
             val drawable = p.getAttributeValue(null, "drawable") ?: return@forEachItem
@@ -187,9 +224,9 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
     }
 
     /** res/xml/<name>.xml, sinon assets/<name>.xml. */
-    private fun openXml(res: Resources, name: String): XmlPullParser? {
+    private fun openXml(res: Resources, pack: String, name: String): XmlPullParser? {
         @Suppress("DiscouragedApi")
-        val id = res.getIdentifier(name, "xml", packName)
+        val id = res.getIdentifier(name, "xml", pack)
         if (id != 0) return res.getXml(id)
         return try {
             val p = XmlPullParserFactory.newInstance().newPullParser()
