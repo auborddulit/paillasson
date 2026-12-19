@@ -150,8 +150,10 @@ internal class CrtAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(drawer
 // ---------------------------------------------------------------------- glitch
 
 /**
- * Le tiroir arrive en tranches décalées, dédoublé en blanc comme un signal brouillé,
- * puis se stabilise d'un coup. La fermeture brouille l'image puis l'écrase.
+ * Le tiroir arrive en tranches décalées, avec un léger dédoublement blanc, comme un signal
+ * brouillé, puis se stabilise d'un coup. La fermeture brouille l'image puis l'écrase.
+ * Volontairement discret : peu d'images, des tranches larges et des reflets pâles, pour éviter
+ * l'effet stroboscope.
  */
 internal class GlitchAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(drawer, opening) {
     override val durationMs = 400L
@@ -159,16 +161,17 @@ internal class GlitchAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(dra
     private class Frame(val dx: Float, val dy: Float, val top: Float, val bottom: Float, val sliced: Boolean, val left: Float, val right: Float, val alpha: Float)
 
     private val frames = List(FRAMES) { i ->
-        val top = Random.nextFloat() * 0.75f
+        val top = Random.nextFloat() * 0.3f
         Frame(
-            dx = (Random.nextFloat() - 0.5f) * dp(28f),
-            dy = (Random.nextFloat() - 0.5f) * dp(6f),
+            dx = (Random.nextFloat() - 0.5f) * dp(20f),
+            dy = (Random.nextFloat() - 0.5f) * dp(4f),
             top = top,
-            bottom = min(1f, top + 0.12f + Random.nextFloat() * 0.28f),
+            bottom = min(1f, top + 0.55f + Random.nextFloat() * 0.35f),
             sliced = i % 2 == 1,
             left = dp(2f) + Random.nextFloat() * dp(3f),
             right = dp(2f) + Random.nextFloat() * dp(3f),
-            alpha = if (opening) (if (i == 0) 0f else 1f) else (if (i >= FRAMES - 1) 0f else 1f),
+            // Pas d'image vide au milieu : l'image monte (ou descend) d'un cran à chaque palier.
+            alpha = if (opening) (i + 1f) / FRAMES else 1f - i.toFloat() / FRAMES,
         )
     }
     private var shown = -1
@@ -196,7 +199,7 @@ internal class GlitchAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(dra
 
     /** Deux copies blanches, décalées à gauche et à droite, sous l'image. */
     private fun ghosts(left: Float, right: Float): RenderEffect {
-        val white = BlendModeColorFilter(0xCCFFFFFF.toInt(), BlendMode.SRC_IN)
+        val white = BlendModeColorFilter(0x4DFFFFFF, BlendMode.SRC_IN)
         val l = RenderEffect.createOffsetEffect(-left, 0f, RenderEffect.createColorFilterEffect(white))
         val r = RenderEffect.createOffsetEffect(right, 0f, RenderEffect.createColorFilterEffect(white))
         return RenderEffect.createBlendModeEffect(
@@ -209,8 +212,8 @@ internal class GlitchAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(dra
     override fun draw(canvas: Canvas) {
         if (shown !in 0 until FRAMES) return
         // Parasites : quelques traits blancs, tirés au hasard à chaque image.
-        repeat(5) {
-            bars.alpha = 50 + Random.nextInt(50)
+        repeat(2) {
+            bars.alpha = 15 + Random.nextInt(25)
             val y = Random.nextFloat() * drawer.height
             canvas.drawRect(0f, y, drawer.width.toFloat(), y + dp(1f) + Random.nextFloat() * dp(4f), bars)
         }
@@ -231,7 +234,7 @@ internal class GlitchAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(dra
     }
 
     private companion object {
-        const val FRAMES = 8
+        const val FRAMES = 6
     }
 }
 
@@ -308,8 +311,8 @@ internal class HyperAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(draw
 // ---------------------------------------------------------------------- scanner
 
 /**
- * Un trait blanc lumineux balaie l'écran de haut en bas : les apps apparaissent d'abord
- * en fil de fer, puis pleines. Fermeture : le balayage remonte et les efface.
+ * Un trait blanc lumineux balaie l'écran de bas en haut : les apps apparaissent d'abord
+ * en fil de fer, puis pleines. Fermeture : le balayage redescend et les efface.
  */
 internal class ScanAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(drawer, opening) {
     private val sweep = if (opening) 520f else 420f
@@ -341,7 +344,7 @@ internal class ScanAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(drawe
         forEachItem { c ->
             (c as? AppIconView)?.iconBounds(icon) ?: icon.set(0, 0, c.width, c.width)
             val y = (c.top + icon.exactCenterY()) / h
-            val delay = if (opening) y * sweep * 0.92f - 30f else (1f - y) * sweep * 0.92f - 20f
+            val delay = if (opening) (1f - y) * sweep * 0.92f - 30f else y * sweep * 0.92f - 20f
             val q = (ms - delay) / itemMs
             wires[i++] = when {
                 q <= 0f || q >= 1f -> 0f
@@ -371,7 +374,7 @@ internal class ScanAnim(drawer: DrawerView, opening: Boolean) : EffectAnim(drawe
         }
         // Le trait qui balaie
         val k = ms / (sweep * 0.92f)
-        val y = if (opening) clamp01(k) * h else (1f - clamp01(k)) * h
+        val y = if (opening) (1f - clamp01(k)) * h else clamp01(k) * h
         val a = if (k <= 1f) 1f else clamp01(1f - (ms - sweep * 0.92f) / (sweep * 0.08f))
         if (a <= 0f) return
         linePaint.alpha = (a * 255).roundToInt()
