@@ -9,6 +9,7 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -19,6 +20,7 @@ import fr.auborddulit.paillasson.backup.BackupIo
 import fr.auborddulit.paillasson.core.dpi
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.kit.Kit
 import fr.auborddulit.paillasson.system.LockService
@@ -91,8 +93,8 @@ class SettingsActivity : Activity() {
                 startActivity(Intent(this@SettingsActivity, HiddenAppsActivity::class.java))
             }
             add(hiddenRow!!.view)
-            add(colorRow())
-            add(slider(R.string.settings_bg_opacity, 0, 100, prefs.drawerBgOpacity, ::percent) { prefs.drawerBgOpacity = it }, false)
+            add(effectRow())
+            drawerBackground()
         }
 
         // --- Icônes
@@ -341,6 +343,81 @@ class SettingsActivity : Activity() {
 
     private fun toggle(@StringRes label: Int, @StringRes help: Int?, value: Boolean, onSet: (Boolean) -> Unit) =
         Kit.toggle(this, getString(label), help?.let { getString(it) }, value, onSet)
+
+    /**
+     * « Fond » du tiroir : Fond d'écran · Flouté · Couleur, puis les réglages utiles au choix
+     * (intensité du flou ; couleur et opacité, qui servent de voile sur le flou).
+     */
+    private fun Kit.Card.drawerBackground() {
+        val help = Kit.help(this@SettingsActivity, "")
+        val blur = slider(R.string.settings_blur, 10, 100, prefs.drawerBlur, ::percent) { prefs.drawerBlur = it }
+        val blurSeparator = separator()
+        val options = LinearLayout(this@SettingsActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(separator())
+            addView(blur, Kit.matchWidth())
+            addView(blurSeparator)
+            addView(colorRow(), Kit.matchWidth())
+            addView(slider(R.string.settings_bg_opacity, 0, 100, prefs.drawerBgOpacity, ::percent) { prefs.drawerBgOpacity = it }, Kit.matchWidth())
+        }
+        fun show(mode: String) {
+            options.visibility = if (mode == Prefs.DRAWER_BG_WALLPAPER) View.GONE else View.VISIBLE
+            val blurred = mode == Prefs.DRAWER_BG_BLUR
+            blur.visibility = if (blurred) View.VISIBLE else View.GONE
+            blurSeparator.visibility = blur.visibility
+            help.text = when (mode) {
+                Prefs.DRAWER_BG_WALLPAPER -> getString(R.string.settings_drawer_bg_wallpaper_help)
+                Prefs.DRAWER_BG_BLUR -> {
+                    val wm = getSystemService(WindowManager::class.java)
+                    val text = getString(R.string.settings_drawer_bg_blur_help)
+                    if (wm.isCrossWindowBlurEnabled) text else text + " " + getString(R.string.settings_drawer_bg_blur_off)
+                }
+                else -> getString(R.string.settings_drawer_bg_color_help)
+            }
+        }
+        add(title(R.string.settings_drawer_bg))
+        add(Kit.segmented(
+            this@SettingsActivity,
+            listOf(
+                Prefs.DRAWER_BG_WALLPAPER to getString(R.string.settings_drawer_bg_wallpaper),
+                Prefs.DRAWER_BG_BLUR to getString(R.string.settings_drawer_bg_blur),
+                Prefs.DRAWER_BG_COLOR to getString(R.string.settings_drawer_bg_color),
+            ),
+            prefs.drawerBgMode,
+        ) {
+            prefs.drawerBgMode = it
+            show(it)
+        }, false)
+        add(help, false)
+        add(options, false)
+        show(prefs.drawerBgMode)
+    }
+
+    /** « Effet d'ouverture » du tiroir : 5 choix, donc une ligne qui ouvre une liste. */
+    private fun effectRow(): View {
+        val choices = listOf(
+            DrawerEffect.SLIDE to R.string.drawer_effect_slide,
+            DrawerEffect.GLITCH to R.string.drawer_effect_glitch,
+            DrawerEffect.CRT to R.string.drawer_effect_crt,
+            DrawerEffect.HYPER to R.string.drawer_effect_hyper,
+            DrawerEffect.SCAN to R.string.drawer_effect_scan,
+        ).map { (e, name) -> e.key to getString(name) }
+        lateinit var row: Kit.Row
+        row = Kit.row(this, getString(R.string.settings_drawer_effect)) {
+            choose(R.string.settings_drawer_effect, choices, DrawerEffect.of(prefs.drawerEffect).key) {
+                prefs.drawerEffect = it
+                row.setValue(label(choices, it))
+            }
+        }
+        row.setValue(label(choices, DrawerEffect.of(prefs.drawerEffect).key))
+        return row.view
+    }
+
+    /** Trait fin entre deux lignes, comme ceux de [Kit.Card]. */
+    private fun separator() = View(this).apply {
+        setBackgroundColor(getColor(KitR.color.kit_separateur))
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpi(1f).coerceAtLeast(1))
+    }
 
     /** « Couleur du fond » du tiroir : pastille de la couleur actuelle, ouvre le choix de couleur. */
     private fun colorRow(): View {

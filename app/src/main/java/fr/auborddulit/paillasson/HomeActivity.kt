@@ -10,6 +10,8 @@ import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Insets
 import android.graphics.Rect
+import android.graphics.RenderEffect
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
@@ -21,10 +23,12 @@ import android.provider.Settings
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
 import fr.auborddulit.paillasson.core.Cell
 import fr.auborddulit.paillasson.core.GridMath
+import fr.auborddulit.paillasson.core.dp
 import fr.auborddulit.paillasson.core.key
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.AppEntry
@@ -33,6 +37,7 @@ import fr.auborddulit.paillasson.data.HomeItem
 import fr.auborddulit.paillasson.data.ItemType
 import fr.auborddulit.paillasson.data.LayoutStore
 import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.drawer.DrawerView
 import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.home.ItemMenus
@@ -50,7 +55,9 @@ import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
 import fr.auborddulit.paillasson.widgets.WidgetPlaceholderView
 import fr.auborddulit.paillasson.widgets.WidgetsPanel
+import java.util.function.Consumer
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * L'écran d'accueil. Cette activité relie les modules entre eux (grille, tiroir, widgets,
@@ -86,6 +93,17 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private var hidden: Set<String> = emptySet()
     private val widgetViews = HashMap<Int, PaillassonWidgetView>()
 
+    // Fond du tiroir (réglage « Fond ») : effet appliqué à l'accueil selon la position du tiroir.
+    private var drawerBgMode = Prefs.DRAWER_BG_COLOR
+    private var drawerBlurPx = 0f
+    private var windowBlurAllowed = false
+    private var appliedWindowBlur = 0
+    private var appliedViewBlur = 0
+    private val windowBlurListener = Consumer<Boolean> { allowed ->
+        windowBlurAllowed = allowed
+        applyDrawerBackdrop(drawer.progress)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT < 35) {
@@ -119,6 +137,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         root = FrameLayout(this)
         workspace = WorkspaceView(this, this)
         drawer = DrawerView(this, icons, drawerActions)
+        drawer.onProgress = ::applyDrawerBackdrop
         root.addView(workspace, FrameLayout.LayoutParams(MATCH, MATCH))
         root.addView(drawer, FrameLayout.LayoutParams(MATCH, MATCH))
         setContentView(root)
@@ -159,6 +178,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onStart() {
         super.onStart()
+        // Le téléphone peut couper le flou des fenêtres (économie d'énergie…) : appelé tout de suite, puis à chaque changement.
+        windowManager.addCrossWindowBlurEnabledListener(windowBlurListener)
         try {
             widgets.host.startListening()
         } catch (e: Exception) {
@@ -188,6 +209,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onStop() {
         super.onStop()
+        windowManager.removeCrossWindowBlurEnabledListener(windowBlurListener)
         try {
             widgets.host.stopListening()
         } catch (e: Exception) {
@@ -252,7 +274,12 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             rowHeight = prefs.drawerRowHeight / 100f,
             bgColor = prefs.drawerBgColor,
             opacityPercent = prefs.drawerBgOpacity,
+            withBackground = prefs.drawerBgMode != Prefs.DRAWER_BG_WALLPAPER,
+            effect = DrawerEffect.of(prefs.drawerEffect),
         )
+        drawerBgMode = prefs.drawerBgMode
+        drawerBlurPx = prefs.drawerBlur / 100f * dp(MAX_BLUR_DP)
+        applyDrawerBackdrop(drawer.progress)
         reloadApps()
     }
 
@@ -471,6 +498,35 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         ) {
             prefs.setHidden(app.key, false)
             applyNow()
+        }
+    }
+
+    /**
+     * Ce qu'on voit derrière le tiroir, selon sa position [p] (0 = fermé, 1 = ouvert) :
+     * Fond d'écran : l'accueil s'efface. Flouté : l'accueil (dans cette fenêtre) et le fond d'écran
+     * (derrière la fenêtre) se floutent. Couleur : rien, l'accueil reste visible sous le fond du tiroir.
+     * L'accueil n'est jamais rendu invisible : il doit recevoir le glisser d'une app depuis le tiroir.
+     */
+    private fun applyDrawerBackdrop(p: Float) {
+        workspace.alpha = if (drawerBgMode == Prefs.DRAWER_BG_WALLPAPER) 1f - p else 1f
+        val radius = if (drawerBgMode == Prefs.DRAWER_BG_BLUR) (drawerBlurPx * p).roundToInt() else 0
+        if (radius != appliedViewBlur) {
+            appliedViewBlur = radius
+            workspace.setRenderEffect(
+                if (radius > 0) RenderEffect.createBlurEffect(radius.toFloat(), radius.toFloat(), Shader.TileMode.DECAL) else null,
+            )
+        }
+        val windowRadius = if (windowBlurAllowed) radius else 0
+        if (windowRadius != appliedWindowBlur) {
+            appliedWindowBlur = windowRadius
+            val lp = window.attributes
+            lp.flags = if (windowRadius > 0) {
+                lp.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            } else {
+                lp.flags and WindowManager.LayoutParams.FLAG_BLUR_BEHIND.inv()
+            }
+            lp.blurBehindRadius = windowRadius
+            window.attributes = lp
         }
     }
 
@@ -822,6 +878,9 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     private companion object {
         const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
+
+        /** Flou le plus fort (curseur à 100 %), en dp. */
+        const val MAX_BLUR_DP = 48f
         const val ARCTICONS = "com.donnnno.arcticons"
         const val NEW_ITEM = -1L
         const val STATE_CELL = "pending_widget_cell"

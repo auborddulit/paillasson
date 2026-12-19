@@ -96,6 +96,28 @@ class Prefs(context: Context) {
         get() = sp.getInt("drawer_bg_opacity", 0)
         set(v) = edit { putInt("drawer_bg_opacity", v) }
 
+    /**
+     * Fond du tiroir : [DRAWER_BG_WALLPAPER] (fond d'écran net, l'accueil s'efface),
+     * [DRAWER_BG_BLUR] (fond d'écran et accueil floutés, couleur et opacité en voile)
+     * ou [DRAWER_BG_COLOR] (couleur et opacité, l'accueil reste visible dessous : comme avant).
+     */
+    var drawerBgMode: String
+        get() = when (val m = sp.getString("drawer_bg_mode", null)) {
+            DRAWER_BG_WALLPAPER, DRAWER_BG_BLUR -> m
+            else -> DRAWER_BG_COLOR
+        }
+        set(v) = edit { putString("drawer_bg_mode", v) }
+
+    /** Effet d'ouverture du tiroir : slide (glissement), glitch, crt, hyper ou scan. */
+    var drawerEffect: String
+        get() = sp.getString("drawer_effect", null) ?: "slide"
+        set(v) = edit { putString("drawer_effect", v) }
+
+    /** Intensité du flou derrière le tiroir, en % du flou le plus fort. */
+    var drawerBlur: Int
+        get() = sp.getInt("drawer_blur", 60)
+        set(v) = edit { putInt("drawer_blur", v) }
+
     // ------------------------------------------------------------------ apparence
 
     /**
@@ -207,6 +229,9 @@ class Prefs(context: Context) {
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
         const val ACCENT_SYSTEM = "systeme"
+        const val DRAWER_BG_WALLPAPER = "wallpaper"
+        const val DRAWER_BG_BLUR = "blur"
+        const val DRAWER_BG_COLOR = "color"
 
         private const val KEY_VERSION = "version"
         private const val KEY_FIRST_RUN = "first_run_done"

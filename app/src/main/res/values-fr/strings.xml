@@ -75,6 +75,21 @@
     <string name="settings_hidden_apps">Apps masquées</string>
     <string name="settings_bg_color">Couleur du fond</string>
     <string name="settings_bg_opacity">Opacité du fond</string>
+    <string name="settings_drawer_bg">Fond</string>
+    <string name="settings_drawer_bg_wallpaper">Fond d\'écran</string>
+    <string name="settings_drawer_bg_blur">Flouté</string>
+    <string name="settings_drawer_bg_color">Couleur</string>
+    <string name="settings_drawer_bg_wallpaper_help">L\'accueil s\'efface\u00A0: le tiroir s\'affiche sur ton fond d\'écran seul.</string>
+    <string name="settings_drawer_bg_blur_help">Le fond d\'écran et l\'accueil sont floutés derrière le tiroir. La couleur et l\'opacité ajoutent un voile par-dessus.</string>
+    <string name="settings_drawer_bg_blur_off">Ton téléphone a coupé le flou des fenêtres pour l\'instant (économie d\'énergie ou réglage de l\'appareil)\u00A0: seul l\'accueil est flouté.</string>
+    <string name="settings_drawer_bg_color_help" formatted="false">Un fond de couleur. Sous 100\u00A0%, l\'accueil reste visible derrière le tiroir.</string>
+    <string name="settings_blur">Intensité du flou</string>
+    <string name="settings_drawer_effect">Effet d\'ouverture</string>
+    <string name="drawer_effect_slide">Glissement</string>
+    <string name="drawer_effect_glitch">Glitch</string>
+    <string name="drawer_effect_crt">Télé cathodique</string>
+    <string name="drawer_effect_hyper">Hyperespace</string>
+    <string name="drawer_effect_scan">Scanner</string>
     <string name="settings_section_icons">Icônes</string>
     <string name="settings_icon_pack">Pack d\'icônes</string>
     <string name="settings_system_icons">Icônes système</string>

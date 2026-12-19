@@ -76,6 +76,21 @@
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="settings_bg_color">Background color</string>
     <string name="settings_bg_opacity">Background opacity</string>
+    <string name="settings_drawer_bg">Background</string>
+    <string name="settings_drawer_bg_wallpaper">Wallpaper</string>
+    <string name="settings_drawer_bg_blur">Blurred</string>
+    <string name="settings_drawer_bg_color">Color</string>
+    <string name="settings_drawer_bg_wallpaper_help">The home screen fades out: the drawer shows on your wallpaper alone.</string>
+    <string name="settings_drawer_bg_blur_help">Your wallpaper and home screen are blurred behind the drawer. The color and opacity add a tint on top.</string>
+    <string name="settings_drawer_bg_blur_off">Your phone has turned off window blur right now (battery saver or device setting): only the home screen is blurred.</string>
+    <string name="settings_drawer_bg_color_help" formatted="false">A colored background. Below 100%, the home screen stays visible behind the drawer.</string>
+    <string name="settings_blur">Blur strength</string>
+    <string name="settings_drawer_effect">Opening effect</string>
+    <string name="drawer_effect_slide">Slide</string>
+    <string name="drawer_effect_glitch">Glitch</string>
+    <string name="drawer_effect_crt">CRT TV</string>
+    <string name="drawer_effect_hyper">Hyperspace</string>
+    <string name="drawer_effect_scan">Scanner</string>
     <string name="settings_section_icons">Icons</string>
     <string name="settings_icon_pack">Icon pack</string>
     <string name="settings_system_icons">System icons</string>

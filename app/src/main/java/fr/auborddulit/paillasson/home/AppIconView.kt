@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.text.TextPaint
 import android.text.TextUtils
@@ -82,19 +83,27 @@ class AppIconView(context: Context) : View(context) {
         alpha = if (isPressed) 0.55f else 1f
     }
 
-    override fun onDraw(canvas: Canvas) {
-        val d = icon ?: return
+    /** Place de l'icône dans la vue (sans le libellé). Sert aussi aux effets du tiroir. */
+    fun iconBounds(out: Rect) {
         val textH = if (showLabel) labelGap + textPaint.textSize * 1.25f else 0f
         val wanted = if (iconSizePx > 0) iconSizePx else (min(width, height) * iconFraction).roundToInt()
         // Avec un libellé, l'icône rétrécit si besoin pour que tout tienne dans la case.
         val size = min(wanted, (height - textH).roundToInt()).coerceAtLeast(1)
         val left = (width - size) / 2
         val top = ((height - size - textH) / 2f).roundToInt().coerceAtLeast(0)
-        d.setBounds(left, top, left + size, top + size)
+        out.set(left, top, left + size, top + size)
+    }
+
+    private val bounds = Rect()
+
+    override fun onDraw(canvas: Canvas) {
+        val d = icon ?: return
+        iconBounds(bounds)
+        d.bounds = bounds
         d.draw(canvas)
         if (showLabel && label.isNotEmpty()) {
             val text = TextUtils.ellipsize(label, textPaint, width - context.dp(4f), TextUtils.TruncateAt.END)
-            canvas.drawText(text, 0, text.length, width / 2f, top + size + labelGap + textPaint.textSize, textPaint)
+            canvas.drawText(text, 0, text.length, width / 2f, bounds.bottom + labelGap + textPaint.textSize, textPaint)
         }
     }
 }
