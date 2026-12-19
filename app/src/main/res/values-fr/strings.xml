@@ -84,6 +84,12 @@
     <string name="settings_drawer_bg_blur_off">Ton téléphone a coupé le flou des fenêtres pour l\'instant (économie d\'énergie ou réglage de l\'appareil)\u00A0: seul l\'accueil est flouté.</string>
     <string name="settings_drawer_bg_color_help" formatted="false">Un fond de couleur. Sous 100\u00A0%, l\'accueil reste visible derrière le tiroir.</string>
     <string name="settings_blur">Intensité du flou</string>
+    <string name="settings_drawer_effect">Effet d\'ouverture</string>
+    <string name="drawer_effect_slide">Glissement</string>
+    <string name="drawer_effect_glitch">Glitch</string>
+    <string name="drawer_effect_crt">Télé cathodique</string>
+    <string name="drawer_effect_hyper">Hyperespace</string>
+    <string name="drawer_effect_scan">Scanner</string>
     <string name="settings_section_icons">Icônes</string>
     <string name="settings_icon_pack">Pack d\'icônes</string>
     <string name="settings_system_icons">Icônes système</string>

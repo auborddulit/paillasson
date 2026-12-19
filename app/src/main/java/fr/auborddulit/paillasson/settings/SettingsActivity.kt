@@ -20,6 +20,7 @@ import fr.auborddulit.paillasson.backup.BackupIo
 import fr.auborddulit.paillasson.core.dpi
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.kit.Kit
 import fr.auborddulit.paillasson.system.LockService
@@ -92,6 +93,7 @@ class SettingsActivity : Activity() {
                 startActivity(Intent(this@SettingsActivity, HiddenAppsActivity::class.java))
             }
             add(hiddenRow!!.view)
+            add(effectRow())
             drawerBackground()
         }
 
@@ -389,6 +391,26 @@ class SettingsActivity : Activity() {
         add(help, false)
         add(options, false)
         show(prefs.drawerBgMode)
+    }
+
+    /** « Effet d'ouverture » du tiroir : 5 choix, donc une ligne qui ouvre une liste. */
+    private fun effectRow(): View {
+        val choices = listOf(
+            DrawerEffect.SLIDE to R.string.drawer_effect_slide,
+            DrawerEffect.GLITCH to R.string.drawer_effect_glitch,
+            DrawerEffect.CRT to R.string.drawer_effect_crt,
+            DrawerEffect.HYPER to R.string.drawer_effect_hyper,
+            DrawerEffect.SCAN to R.string.drawer_effect_scan,
+        ).map { (e, name) -> e.key to getString(name) }
+        lateinit var row: Kit.Row
+        row = Kit.row(this, getString(R.string.settings_drawer_effect)) {
+            choose(R.string.settings_drawer_effect, choices, DrawerEffect.of(prefs.drawerEffect).key) {
+                prefs.drawerEffect = it
+                row.setValue(label(choices, it))
+            }
+        }
+        row.setValue(label(choices, DrawerEffect.of(prefs.drawerEffect).key))
+        return row.view
     }
 
     /** Trait fin entre deux lignes, comme ceux de [Kit.Card]. */

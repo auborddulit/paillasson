@@ -1,7 +1,11 @@
 package fr.auborddulit.paillasson.drawer
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Insets
 import android.util.TypedValue
@@ -10,6 +14,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.FrameLayout
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -23,8 +28,8 @@ import kotlin.math.roundToInt
 
 /**
  * Tiroir d'applications : liste A→Z en grille, fond transparent par défaut.
- * S'ouvre par le bas ; on le referme en tirant vers le bas quand la liste est en haut.
- * [onProgress] suit sa position (0 = fermé, 1 = ouvert) : l'accueil s'en sert pour s'effacer ou se flouter.
+ * S'ouvre par le bas, ou sur place avec un des [DrawerEffect] ; on le referme en tirant vers le bas
+ * quand la liste est en haut. [onProgress] suit sa position (0 = fermé, 1 = ouvert) : l'accueil s'en sert pour s'effacer ou se flouter.
  */
 @SuppressLint("ViewConstructor")
 class DrawerView(
@@ -41,7 +46,7 @@ class DrawerView(
         fun startDrag(app: AppEntry, view: AppIconView): Boolean
     }
 
-    private val list = RecyclerView(context)
+    internal val list = RecyclerView(context)
     private val layoutManager = GridLayoutManager(context, 7)
     private val adapter = Adapter()
 
@@ -60,9 +65,19 @@ class DrawerView(
     var onProgress: ((Float) -> Unit)? = null
     private var reported = -1f
 
+    private var effect = DrawerEffect.SLIDE
+    private var fx: EffectAnim? = null
+    private var fxAnimator: ValueAnimator? = null
+
+    /** Avancée de l'effet en cours (1 hors effet) ; la position du tiroir compte en plus. */
+    private var shown = 1f
+
+    /** Couleur du fond avec l'opacité réglée ; un effet peut la faire apparaître en fondu. */
+    private var bgArgb = Color.TRANSPARENT
+
     /** Part du tiroir à l'écran : 0 = fermé, 1 = ouvert. */
     val progress: Float
-        get() = if (visibility != VISIBLE || height <= 0) 0f else (1f - translationY / height).coerceIn(0f, 1f)
+        get() = if (visibility != VISIBLE || height <= 0) 0f else (shown * (1f - translationY / height)).coerceIn(0f, 1f)
 
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downRawY = 0f
@@ -86,6 +101,7 @@ class DrawerView(
      * @param rowHeight hauteur des lignes, 1 = normale
      * @param bgColor couleur du fond (RVB) ; @param opacityPercent 0 = transparent
      * @param withBackground false : aucun fond (mode « Fond d'écran »)
+     * @param effect effet d'ouverture et de fermeture
      */
     fun configure(
         cols: Int,
@@ -96,7 +112,9 @@ class DrawerView(
         bgColor: Int,
         opacityPercent: Int,
         withBackground: Boolean = true,
+        effect: DrawerEffect = DrawerEffect.SLIDE,
     ) {
+        this.effect = effect
         this.cols = cols
         this.iconScale = iconScale
         this.showLabels = showLabels
@@ -104,7 +122,8 @@ class DrawerView(
         this.rowHeight = rowHeight
         layoutManager.spanCount = cols
         val alpha = if (withBackground) (opacityPercent * 255 / 100).coerceIn(0, 255) else 0
-        setBackgroundColor(Color.argb(alpha, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor)))
+        bgArgb = Color.argb(alpha, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor))
+        setBackgroundColor(bgArgb)
         computeSizes()
     }
 
@@ -150,13 +169,21 @@ class DrawerView(
         adapter.notifyDataSetChanged()
     }
 
+    private val closedY: Float
+        get() = (if (height > 0) height else resources.displayMetrics.heightPixels).toFloat()
+
     fun open() {
         if (isOpen) return
         isOpen = true
-        animate().cancel()
+        stopAnimations()
         list.scrollToPosition(0)
         visibility = VISIBLE
-        if (translationY == 0f) translationY = (if (height > 0) height else resources.displayMetrics.heightPixels).toFloat()
+        if (effect != DrawerEffect.SLIDE) {
+            translationY = 0f
+            play(opening = true)
+            return
+        }
+        if (translationY == 0f) translationY = closedY
         report()
         animateTo(0f)
     }
@@ -164,12 +191,17 @@ class DrawerView(
     fun close(animated: Boolean) {
         if (!isOpen && visibility != VISIBLE) return
         isOpen = false
-        animate().cancel()
-        val target = (if (height > 0) height else resources.displayMetrics.heightPixels).toFloat()
+        stopAnimations()
+        val target = closedY
         if (!animated) {
             translationY = target
             visibility = INVISIBLE
             report()
+            return
+        }
+        if (effect != DrawerEffect.SLIDE) {
+            // Tiré vers le bas ou non : l'effet de fermeture se joue là où est le tiroir.
+            play(opening = false)
             return
         }
         animate().translationY(target).setDuration(200).setInterpolator(AccelerateInterpolator())
@@ -179,6 +211,60 @@ class DrawerView(
                 report()
             }
             .start()
+    }
+
+    private fun stopAnimations() {
+        animate().cancel()
+        fxAnimator?.cancel()
+    }
+
+    /** Joue l'ouverture ou la fermeture de l'effet choisi. */
+    private fun play(opening: Boolean) {
+        val anim = effect.create(this, opening) ?: return
+        fx = anim
+        step(anim, 0f, opening)
+        fxAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = anim.durationMs
+            interpolator = LinearInterpolator()
+            addUpdateListener { step(anim, it.animatedValue as Float, opening) }
+            addListener(object : AnimatorListenerAdapter() {
+                // Aussi appelé si l'effet est interrompu (fermé pendant l'ouverture…).
+                override fun onAnimationEnd(animation: Animator) {
+                    anim.reset()
+                    if (fx === anim) fx = null
+                    if (fxAnimator === animation) fxAnimator = null
+                    shown = 1f
+                    setBackgroundColor(bgArgb)
+                    if (!opening && !isOpen) {
+                        visibility = INVISIBLE
+                        translationY = closedY
+                    }
+                    invalidate()
+                    report()
+                }
+            })
+            start()
+        }
+    }
+
+    private fun step(anim: EffectAnim, t: Float, opening: Boolean) {
+        anim.apply(t)
+        if (anim.fadesBackground) {
+            val ms = t * anim.durationMs
+            setBackgroundAlpha(if (opening) (ms / 260f).coerceAtMost(1f) else 1f - ((ms - 140f) / 260f).coerceIn(0f, 1f))
+        }
+        shown = if (opening) t else 1f - t
+        invalidate()
+        report()
+    }
+
+    private fun setBackgroundAlpha(f: Float) {
+        setBackgroundColor(Color.argb((Color.alpha(bgArgb) * f).roundToInt(), Color.red(bgArgb), Color.green(bgArgb), Color.blue(bgArgb)))
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        fx?.draw(canvas)
     }
 
     private fun animateTo(y: Float) {

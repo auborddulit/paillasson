@@ -37,6 +37,7 @@ import fr.auborddulit.paillasson.data.HomeItem
 import fr.auborddulit.paillasson.data.ItemType
 import fr.auborddulit.paillasson.data.LayoutStore
 import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.drawer.DrawerView
 import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.home.ItemMenus
@@ -274,6 +275,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             bgColor = prefs.drawerBgColor,
             opacityPercent = prefs.drawerBgOpacity,
             withBackground = prefs.drawerBgMode != Prefs.DRAWER_BG_WALLPAPER,
+            effect = DrawerEffect.of(prefs.drawerEffect),
         )
         drawerBgMode = prefs.drawerBgMode
         drawerBlurPx = prefs.drawerBlur / 100f * dp(MAX_BLUR_DP)

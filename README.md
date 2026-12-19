@@ -18,7 +18,7 @@ pour être maintenu seul.
 |---|---|
 | **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
 | **Widgets** | ajout (toucher : première place libre ; appui long : glisser à l'endroit voulu), déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
-| **Tiroir** | liste A → Z, colonnes, hauteur des lignes et taille du texte réglables, fond au choix : fond d'écran seul (l'accueil s'efface), fond d'écran et accueil floutés (Android 12+), ou couleur et opacité (transparent par défaut) |
+| **Tiroir** | liste A → Z, 5 effets d'ouverture (glissement, glitch, télé cathodique, hyperespace, scanner), colonnes, hauteur des lignes et taille du texte réglables, fond au choix : fond d'écran seul (l'accueil s'efface), fond d'écran et accueil floutés (Android 12+), ou couleur et opacité (transparent par défaut) |
 | **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Trait d'Union), icône monochrome pour les apps absentes des deux |
 | **Apps** | renommer, changer l'icône (pack, galerie, icône d'origine), masquer (tiroir et accueil) |
 | **Épinglage** | « Ajouter à l'écran d'accueil » depuis une app (raccourci ou widget) : posé directement |
@@ -37,6 +37,7 @@ affiche seulement ses raccourcis.
 - **Accueil** : colonnes, lignes, taille des icônes, libellés (oui/non, taille du texte),
   widgets pleine largeur, verrouillage, nouvelles apps posées automatiquement.
 - **Tiroir** : colonnes, taille des icônes, hauteur des lignes, noms (oui/non, taille du texte),
+  effet d'ouverture (Glissement · Glitch · Télé cathodique · Hyperespace · Scanner),
   fond (Fond d'écran · Flouté · Couleur), intensité du flou, couleur et opacité du fond (voile sur le flou).
 - **Icônes** : pack d'icônes, pack d'appoint, icône monochrome pour les apps absentes des packs.
 - **Apparence** (menus et réglages ; l'accueil garde le fond d'écran) : thème Système · Clair · Sombre,

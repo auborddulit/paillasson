@@ -108,6 +108,11 @@ class Prefs(context: Context) {
         }
         set(v) = edit { putString("drawer_bg_mode", v) }
 
+    /** Effet d'ouverture du tiroir : slide (glissement), glitch, crt, hyper ou scan. */
+    var drawerEffect: String
+        get() = sp.getString("drawer_effect", null) ?: "slide"
+        set(v) = edit { putString("drawer_effect", v) }
+
     /** Intensité du flou derrière le tiroir, en % du flou le plus fort. */
     var drawerBlur: Int
         get() = sp.getInt("drawer_blur", 60)
