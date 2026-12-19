@@ -24,6 +24,7 @@ import kotlin.math.roundToInt
 /**
  * Tiroir d'applications : liste A→Z en grille, fond transparent par défaut.
  * S'ouvre par le bas ; on le referme en tirant vers le bas quand la liste est en haut.
+ * [onProgress] suit sa position (0 = fermé, 1 = ouvert) : l'accueil s'en sert pour s'effacer ou se flouter.
  */
 @SuppressLint("ViewConstructor")
 class DrawerView(
@@ -55,6 +56,14 @@ class DrawerView(
     var isOpen = false
         private set
 
+    /** Appelé à chaque changement de position, avec [progress]. */
+    var onProgress: ((Float) -> Unit)? = null
+    private var reported = -1f
+
+    /** Part du tiroir à l'écran : 0 = fermé, 1 = ouvert. */
+    val progress: Float
+        get() = if (visibility != VISIBLE || height <= 0) 0f else (1f - translationY / height).coerceIn(0f, 1f)
+
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private var downRawY = 0f
     private var lastRawY = 0f
@@ -76,6 +85,7 @@ class DrawerView(
     /**
      * @param rowHeight hauteur des lignes, 1 = normale
      * @param bgColor couleur du fond (RVB) ; @param opacityPercent 0 = transparent
+     * @param withBackground false : aucun fond (mode « Fond d'écran »)
      */
     fun configure(
         cols: Int,
@@ -85,6 +95,7 @@ class DrawerView(
         rowHeight: Float,
         bgColor: Int,
         opacityPercent: Int,
+        withBackground: Boolean = true,
     ) {
         this.cols = cols
         this.iconScale = iconScale
@@ -92,7 +103,7 @@ class DrawerView(
         this.labelSizeSp = labelSizeSp
         this.rowHeight = rowHeight
         layoutManager.spanCount = cols
-        val alpha = (opacityPercent * 255 / 100).coerceIn(0, 255)
+        val alpha = if (withBackground) (opacityPercent * 255 / 100).coerceIn(0, 255) else 0
         setBackgroundColor(Color.argb(alpha, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor)))
         computeSizes()
     }
@@ -112,6 +123,19 @@ class DrawerView(
         super.onSizeChanged(w, h, oldw, oldh)
         computeSizes()
         if (!isOpen) translationY = h.toFloat()
+        report()
+    }
+
+    private fun place(y: Float) {
+        translationY = y
+        report()
+    }
+
+    private fun report() {
+        val p = progress
+        if (p == reported) return
+        reported = p
+        onProgress?.invoke(p)
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -133,6 +157,7 @@ class DrawerView(
         list.scrollToPosition(0)
         visibility = VISIBLE
         if (translationY == 0f) translationY = (if (height > 0) height else resources.displayMetrics.heightPixels).toFloat()
+        report()
         animateTo(0f)
     }
 
@@ -144,15 +169,22 @@ class DrawerView(
         if (!animated) {
             translationY = target
             visibility = INVISIBLE
+            report()
             return
         }
         animate().translationY(target).setDuration(200).setInterpolator(AccelerateInterpolator())
-            .withEndAction { if (!isOpen) visibility = INVISIBLE }
+            .setUpdateListener { report() }
+            .withEndAction {
+                if (!isOpen) visibility = INVISIBLE
+                report()
+            }
             .start()
     }
 
     private fun animateTo(y: Float) {
-        animate().translationY(y).setDuration(250).setInterpolator(DecelerateInterpolator(2f)).start()
+        animate().translationY(y).setDuration(250).setInterpolator(DecelerateInterpolator(2f))
+            .setUpdateListener { report() }
+            .start()
     }
 
     // ------------------------------------------------------------------ tirer pour fermer
@@ -200,7 +232,7 @@ class DrawerView(
                     dragging = true
                     downRawY = ev.rawY
                 }
-                if (dragging) translationY = max(0f, ev.rawY - downRawY)
+                if (dragging) place(max(0f, ev.rawY - downRawY))
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (dragging) {
