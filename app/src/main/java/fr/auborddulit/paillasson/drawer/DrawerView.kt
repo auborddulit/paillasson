@@ -224,7 +224,8 @@ class DrawerView(
         fx = anim
         step(anim, 0f, opening)
         fxAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = anim.durationMs
+            // Les effets sont écrits en temps « de démo » ; ils jouent [EFFECT_SPEED] fois plus vite.
+            duration = anim.durationMs / EFFECT_SPEED
             interpolator = LinearInterpolator()
             addUpdateListener { step(anim, it.animatedValue as Float, opening) }
             addListener(object : AnimatorListenerAdapter() {
@@ -357,5 +358,10 @@ class DrawerView(
                 true
             }
         }
+    }
+
+    private companion object {
+        /** Vitesse des effets (sauf le glissement) : 2 = deux fois plus vite que leur temps de base. */
+        const val EFFECT_SPEED = 2L
     }
 }
