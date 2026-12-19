@@ -49,6 +49,7 @@ enum class DrawerEffect(val key: String) {
  * [draw] dessine par-dessus les apps ; [reset] remet tout comme au repos.
  */
 internal abstract class EffectAnim(protected val drawer: DrawerView, protected val opening: Boolean) {
+    /** Durée de base, en ms ; le tiroir la joue deux fois plus vite (EFFECT_SPEED). */
     abstract val durationMs: Long
 
     /** true : le fond du tiroir apparaît (ou disparaît) en fondu. false : l'effet le transforme lui-même. */
