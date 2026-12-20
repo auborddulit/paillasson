@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -21,7 +20,6 @@ import fr.auborddulit.paillasson.backup.BackupIo
 import fr.auborddulit.paillasson.core.dpi
 import fr.auborddulit.paillasson.core.toast
 import fr.auborddulit.paillasson.data.Prefs
-import fr.auborddulit.paillasson.data.UsageScores
 import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.kit.Kit
@@ -41,7 +39,6 @@ class SettingsActivity : Activity() {
     private lateinit var col: LinearLayout
     private var lockStatus: TextView? = null
     private var hiddenRow: Kit.Row? = null
-    private var usageRow: Kit.Row? = null
     private var scroll: ScrollView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,6 +87,7 @@ class SettingsActivity : Activity() {
             add(slider(R.string.settings_columns, 3, 10, prefs.drawerCols, ::plain) { prefs.drawerCols = it })
             add(slider(R.string.settings_icon_size, 20, 100, prefs.drawerIconScale, ::percent) { prefs.drawerIconScale = it }, false)
             add(slider(R.string.settings_row_height, 60, 160, prefs.drawerRowHeight, ::percent) { prefs.drawerRowHeight = it }, false)
+            add(toggle(R.string.settings_one_page, R.string.settings_one_page_help, prefs.drawerOnePage) { prefs.drawerOnePage = it }, false)
             add(toggle(R.string.settings_show_labels, null, prefs.drawerLabels) { prefs.drawerLabels = it })
             add(slider(R.string.settings_text_size, 8, 18, prefs.drawerLabelSize, ::sp) { prefs.drawerLabelSize = it }, false)
             hiddenRow = Kit.row(this@SettingsActivity, getString(R.string.settings_hidden_apps)) {
@@ -247,7 +245,6 @@ class SettingsActivity : Activity() {
     private fun refreshStatus() {
         lockStatus?.text = getString(if (LockService.isRunning) R.string.settings_lock_on else R.string.settings_lock_off)
         hiddenRow?.setValue(prefs.hiddenApps().size.takeIf { it > 0 }?.toString())
-        usageRow?.setValue(getString(if (UsageScores(this).hasAccess()) R.string.settings_usage_on else R.string.settings_usage_off))
     }
 
     @Deprecated("Deprecated in Java")
@@ -419,18 +416,12 @@ class SettingsActivity : Activity() {
     }
 
     /**
-     * « Mettre en avant les apps les plus ouvertes » : les apps peu ouvertes deviennent transparentes.
-     * Demande l'accès aux données d'utilisation d'Android ; la transparence se règle.
+     * « Mettre en avant les apps les plus ouvertes » : les apps peu ouvertes depuis le tiroir
+     * deviennent transparentes ; la transparence se règle.
      */
     private fun Kit.Card.drawerEmphasis() {
-        val access = Kit.row(this@SettingsActivity, getString(R.string.settings_usage_access), getString(R.string.settings_usage_access_help)) {
-            openUsageAccess()
-        }
-        usageRow = access
         val options = LinearLayout(this@SettingsActivity).apply {
             orientation = LinearLayout.VERTICAL
-            addView(separator())
-            addView(access.view, Kit.matchWidth())
             addView(separator())
             addView(slider(R.string.settings_emphasis_fade, 10, 90, prefs.drawerEmphasisFade, ::percent) { prefs.drawerEmphasisFade = it }, Kit.matchWidth())
             visibility = if (prefs.drawerEmphasis) View.VISIBLE else View.GONE
@@ -438,23 +429,8 @@ class SettingsActivity : Activity() {
         add(toggle(R.string.settings_emphasis, R.string.settings_emphasis_help, prefs.drawerEmphasis) { on ->
             prefs.drawerEmphasis = on
             options.visibility = if (on) View.VISIBLE else View.GONE
-            if (on && !UsageScores(this@SettingsActivity).hasAccess()) openUsageAccess()
         })
         add(options, false)
-    }
-
-    /** Page d'Android « Accès aux données d'utilisation », sur Paillasson si possible. */
-    private fun openUsageAccess() {
-        val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
-        try {
-            startActivity(Intent(intent).setData(Uri.parse("package:$packageName")))
-        } catch (e: Exception) {
-            try {
-                startActivity(intent)
-            } catch (e: Exception) {
-                toast(getString(R.string.settings_usage_unavailable))
-            }
-        }
     }
 
     /** Trait fin entre deux lignes, comme ceux de [Kit.Card]. */

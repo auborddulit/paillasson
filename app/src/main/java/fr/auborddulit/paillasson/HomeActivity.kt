@@ -56,7 +56,6 @@ import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
 import fr.auborddulit.paillasson.widgets.WidgetPlaceholderView
 import fr.auborddulit.paillasson.widgets.WidgetsPanel
-import java.util.concurrent.Executors
 import java.util.function.Consumer
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -95,10 +94,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private var hidden: Set<String> = emptySet()
     private val widgetViews = HashMap<Int, PaillassonWidgetView>()
 
-    // Mise en avant des apps les plus ouvertes : lecture des statistiques d'Android hors du fil principal.
+    // Mise en avant des apps les plus ouvertes : ouvertures comptées depuis le tiroir.
     private lateinit var usage: UsageScores
-    private val worker = Executors.newSingleThreadExecutor()
-    private var usageScores: Map<String, Double>? = null
 
     // Fond du tiroir (réglage « Fond ») : effet appliqué à l'accueil selon la position du tiroir.
     private var drawerBgMode = Prefs.DRAWER_BG_COLOR
@@ -204,7 +201,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             // Élément ajouté ailleurs (raccourci ou widget épinglé depuis une app).
             rebuildWorkspace()
         }
-        refreshEmphasis()
+        applyEmphasis()
         // Une seule page : fond d'écran centré.
         workspace.post {
             workspace.windowToken?.let { token ->
@@ -229,7 +226,6 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     override fun onDestroy() {
-        worker.shutdownNow()
         repo.launcherApps.unregisterCallback(appsCallback)
         super.onDestroy()
     }
@@ -282,6 +278,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             showLabels = prefs.drawerLabels,
             labelSizeSp = prefs.drawerLabelSize.toFloat(),
             rowHeight = prefs.drawerRowHeight / 100f,
+            onePage = prefs.drawerOnePage,
             bgColor = prefs.drawerBgColor,
             opacityPercent = prefs.drawerBgOpacity,
             withBackground = prefs.drawerBgMode != Prefs.DRAWER_BG_WALLPAPER,
@@ -301,34 +298,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         rebuildWorkspace()
     }
 
-    /** Relit les ouvertures (en arrière-plan), au retour sur l'accueil : la dernière app ouverte compte. */
-    private fun refreshEmphasis() {
-        if (!prefs.drawerEmphasis || !usage.hasAccess()) {
-            usageScores = null
-            applyEmphasis()
-            return
-        }
-        worker.execute {
-            val scores = try {
-                usage.update()
-            } catch (e: Exception) {
-                null
-            }
-            runOnUiThread {
-                if (isDestroyed) return@runOnUiThread
-                usageScores = scores
-                applyEmphasis()
-            }
-        }
-    }
-
-    /** Opacité de chaque app du tiroir selon son palier ; toutes nettes sans réglage ni chiffres. */
+    /** Opacité de chaque app du tiroir selon son palier ; toutes nettes sans le réglage. */
     private fun applyEmphasis() {
-        val scores = usageScores
-        if (!prefs.drawerEmphasis || scores == null) {
+        if (!prefs.drawerEmphasis) {
             drawer.setEmphasis(null)
             return
         }
+        val scores = usage.scores()
         val shown = apps.filter { it.key !in hidden }
         val now = System.currentTimeMillis()
         val fresh = shown.filter { now - it.info.firstInstallTime < UsageScores.NEW_APP_MS }.map { it.component.packageName }.toSet()
@@ -485,14 +461,17 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     // ------------------------------------------------------------------ actions
 
-    private fun launch(app: AppEntry, view: View) {
+    /** Lance [app] ; false si Android a refusé. */
+    private fun launch(app: AppEntry, view: View): Boolean {
         val bounds = Rect()
         view.getGlobalVisibleRect(bounds)
         val opts = ActivityOptions.makeScaleUpAnimation(view, 0, 0, view.width, view.height).toBundle()
-        try {
+        return try {
             repo.launcherApps.startMainActivity(app.component, app.user, bounds, opts)
+            true
         } catch (e: Exception) {
             toast(getString(R.string.toast_cannot_open, app.label))
+            false
         }
     }
 
@@ -860,7 +839,10 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     // ------------------------------------------------------------------ tiroir
 
     private val drawerActions = object : DrawerView.Actions {
-        override fun launch(app: AppEntry, view: AppIconView) = this@HomeActivity.launch(app, view)
+        override fun launch(app: AppEntry, view: AppIconView) {
+            // Seules les ouvertures depuis le tiroir comptent pour la mise en avant (l'accueil, non).
+            if (this@HomeActivity.launch(app, view)) usage.record(app.component.packageName)
+        }
 
         override fun showMenu(app: AppEntry, view: AppIconView) = menus.showApp(view, app, appActions(app, null))
 
