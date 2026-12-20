@@ -91,13 +91,10 @@
     <string name="drawer_effect_crt">CRT TV</string>
     <string name="drawer_effect_hyper">Hyperspace</string>
     <string name="drawer_effect_scan">Scanner</string>
+    <string name="settings_one_page">Everything on one page</string>
+    <string name="settings_one_page_help">No scrolling: rows get closer together, then icons shrink if needed.</string>
     <string name="settings_emphasis">Highlight your most opened apps</string>
-    <string name="settings_emphasis_help">Apps you rarely open become transparent. Apps installed less than 3 days ago stay clear.</string>
-    <string name="settings_usage_access">Usage access</string>
-    <string name="settings_usage_access_help">Android counts how often you open each app. These numbers stay on your phone.</string>
-    <string name="settings_usage_on">Allowed</string>
-    <string name="settings_usage_off">Not allowed</string>
-    <string name="settings_usage_unavailable">This phone does not offer usage access.</string>
+    <string name="settings_emphasis_help">Apps you rarely open from the drawer become transparent. Apps installed less than 3 days ago stay clear. Counts stay on your phone.</string>
     <string name="settings_emphasis_fade">Transparency of rarely opened apps</string>
     <string name="settings_section_icons">Icons</string>
     <string name="settings_icon_pack">Icon pack</string>

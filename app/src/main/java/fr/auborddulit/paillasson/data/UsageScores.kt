@@ -1,70 +1,42 @@
 package fr.auborddulit.paillasson.data
 
-import android.Manifest
-import android.app.AppOpsManager
-import android.app.usage.UsageEvents
-import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Process
-import androidx.annotation.WorkerThread
 import org.json.JSONObject
 import kotlin.math.ceil
 import kotlin.math.pow
 
 /**
- * Apps les plus ouvertes (réglage « Mettre en avant les apps les plus ouvertes »), d'après les
- * statistiques d'utilisation d'Android. Une ouverture perd la moitié de son poids tous les 14 jours :
- * on garde un seul nombre par app, mis à jour à chaque lecture. Rangé à part (paillasson_usage),
- * hors de l'export JSON et des sauvegardes d'Android : ces chiffres sont propres à ce téléphone.
+ * Apps les plus ouvertes depuis le tiroir (réglage « Mettre en avant les apps les plus ouvertes ») :
+ * Paillasson compte lui-même chaque app lancée depuis le tiroir, sans permission. Une ouverture perd
+ * la moitié de son poids tous les 14 jours : on garde un seul nombre par app, ramené à la date [KEY_REF].
+ * Rangé à part (paillasson_usage), hors de l'export JSON et des sauvegardes d'Android : ces chiffres
+ * sont propres à ce téléphone.
  */
-class UsageScores(private val context: Context) {
+class UsageScores(context: Context) {
     private val sp = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
-    /** L'utilisateur a autorisé Paillasson dans « Accès aux données d'utilisation ». */
-    fun hasAccess(): Boolean {
-        val ops = context.getSystemService(AppOpsManager::class.java) ?: return false
-        val mode = ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName)
-        return if (mode == AppOpsManager.MODE_DEFAULT) {
-            context.checkSelfPermission(Manifest.permission.PACKAGE_USAGE_STATS) == PackageManager.PERMISSION_GRANTED
-        } else {
-            mode == AppOpsManager.MODE_ALLOWED
+    /** Poids de chaque package à l'instant [now]. */
+    fun scores(now: Long = System.currentTimeMillis()): Map<String, Double> {
+        val ref = sp.getLong(KEY_REF, 0L)
+        val stored = try {
+            JSONObject(sp.getString(KEY_SCORES, null) ?: "{}")
+        } catch (e: Exception) {
+            JSONObject()
         }
+        val age = if (ref in 1 until now) weight(now - ref) else 1.0
+        val scores = HashMap<String, Double>()
+        for (k in stored.keys()) scores[k] = stored.optDouble(k, 0.0) * age
+        return scores
     }
 
-    /**
-     * Ajoute les ouvertures faites depuis la dernière lecture, fait vieillir les anciennes,
-     * et renvoie le poids de chaque package à l'instant [now].
-     */
-    @WorkerThread
-    fun update(now: Long = System.currentTimeMillis()): Map<String, Double> {
-        val ref = sp.getLong(KEY_REF, 0L)
-        val scores = HashMap<String, Double>()
-        val stored = JSONObject(sp.getString(KEY_SCORES, null) ?: "{}")
-        val age = if (ref in 1 until now) weight(now - ref) else 1.0
-        for (k in stored.keys()) scores[k] = stored.getDouble(k) * age
-
-        // Première lecture : tout ce qu'Android a encore gardé.
-        val from = if (ref > 0) ref else now - FIRST_READ_MS
-        var last = sp.getString(KEY_LAST, null)
-        val usm = context.getSystemService(UsageStatsManager::class.java)
-        val events = usm?.queryEvents(from, now)
-        val e = UsageEvents.Event()
-        while (events != null && events.hasNextEvent()) {
-            events.getNextEvent(e)
-            if (e.eventType != UsageEvents.Event.ACTIVITY_RESUMED) continue
-            val pkg = e.packageName ?: continue
-            // Une ouverture = une app qui passe au premier plan après une autre (l'accueil compris).
-            if (pkg == last) continue
-            last = pkg
-            if (pkg == context.packageName) continue
-            scores[pkg] = (scores[pkg] ?: 0.0) + weight(now - e.timeStamp)
-        }
+    /** Compte une ouverture de [pkg] depuis le tiroir ; renvoie les nouveaux poids. */
+    fun record(pkg: String, now: Long = System.currentTimeMillis()): Map<String, Double> {
+        val scores = HashMap(scores(now))
+        scores[pkg] = (scores[pkg] ?: 0.0) + 1.0
         scores.values.removeAll { it < FORGET_BELOW }
-
         val json = JSONObject()
         for ((k, v) in scores) json.put(k, v)
-        sp.edit().putString(KEY_SCORES, json.toString()).putLong(KEY_REF, now).putString(KEY_LAST, last).apply()
+        sp.edit().putString(KEY_SCORES, json.toString()).putLong(KEY_REF, now).apply()
         return scores
     }
 
@@ -72,11 +44,9 @@ class UsageScores(private val context: Context) {
         private const val FILE = "paillasson_usage"
         private const val KEY_SCORES = "scores"
         private const val KEY_REF = "ref"
-        private const val KEY_LAST = "last_package"
 
         /** Une ouverture perd la moitié de son poids en 14 jours. */
         const val HALF_LIFE_MS = 14L * 24 * 3600 * 1000
-        private const val FIRST_READ_MS = 4 * HALF_LIFE_MS
         private const val FORGET_BELOW = 0.01
 
         /** Une app installée depuis moins de 3 jours reste nette. */

@@ -47,7 +47,11 @@ class DrawerView(
     }
 
     internal val list = RecyclerView(context)
-    private val layoutManager = GridLayoutManager(context, 7)
+    /** false : « Tout sur une page » et tout tient, la liste ne défile pas. */
+    private var scrollable = true
+    private val layoutManager = object : GridLayoutManager(context, 7) {
+        override fun canScrollVertically() = scrollable && super.canScrollVertically()
+    }
     private val adapter = Adapter()
 
     private var cols = 7
@@ -55,7 +59,10 @@ class DrawerView(
     private var showLabels = true
     private var labelSizeSp = 11f
     private var rowHeight = 1f
+    private var onePage = false
+    private var insets = Insets.NONE
     private var iconPx = 0
+    private var itemLabelSp = 11f
     private var itemHeight = 0
 
     var isOpen = false
@@ -99,6 +106,7 @@ class DrawerView(
 
     /**
      * @param rowHeight hauteur des lignes, 1 = normale
+     * @param onePage tout sur une page : les lignes se resserrent si besoin (voir [DrawerFit])
      * @param bgColor couleur du fond (RVB) ; @param opacityPercent 0 = transparent
      * @param withBackground false : aucun fond (mode « Fond d'écran »)
      * @param effect effet d'ouverture et de fermeture
@@ -109,6 +117,7 @@ class DrawerView(
         showLabels: Boolean,
         labelSizeSp: Float,
         rowHeight: Float,
+        onePage: Boolean = false,
         bgColor: Int,
         opacityPercent: Int,
         withBackground: Boolean = true,
@@ -120,6 +129,7 @@ class DrawerView(
         this.showLabels = showLabels
         this.labelSizeSp = labelSizeSp
         this.rowHeight = rowHeight
+        this.onePage = onePage
         layoutManager.spanCount = cols
         val alpha = if (withBackground) (opacityPercent * 255 / 100).coerceIn(0, 255) else 0
         bgArgb = Color.argb(alpha, Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor))
@@ -140,11 +150,13 @@ class DrawerView(
     @SuppressLint("NotifyDataSetChanged")
     fun setApps(apps: List<AppEntry>) {
         adapter.items = apps
+        // Le nombre de lignes compte pour « Tout sur une page ».
+        computeSizes()
         adapter.notifyDataSetChanged()
     }
 
     fun setInsets(i: Insets) {
-        list.setPadding(i.left, i.top + context.dpi(24f), i.right, i.bottom + context.dpi(16f))
+        insets = i
         computeSizes()
     }
 
@@ -169,13 +181,34 @@ class DrawerView(
 
     @SuppressLint("NotifyDataSetChanged")
     private fun computeSizes() {
-        val inner = width - list.paddingLeft - list.paddingRight
+        val i = insets
+        val inner = width - i.left - i.right
         if (inner <= 0) return
         val colW = inner.toFloat() / cols
-        iconPx = (colW * iconScale).roundToInt()
+        val icon = colW * iconScale
         val labelPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, labelSizeSp, resources.displayMetrics)
-        val base = if (showLabels) iconPx + context.dp(4f) + labelPx * 1.25f + context.dp(16f) else colW * 0.95f
-        itemHeight = (base * rowHeight).roundToInt()
+        val label = if (showLabels) labelPx * 1.25f else 0f
+        val gap = if (showLabels) context.dp(4f) else 0f
+        val normal = (if (showLabels) icon + gap + label + context.dp(16f) else colW * 0.95f) * rowHeight
+        // Haut de la première icône : juste sous la barre d'état.
+        val top = i.top + context.dp(TOP_GAP_DP)
+        val rows = (adapter.items.size + cols - 1) / cols
+        val fit = if (onePage && height > 0) {
+            DrawerFit.fit(rows, normal, icon, label, gap, height - top - i.bottom - context.dp(BOTTOM_GAP_DP), context.dp(2f))
+        } else {
+            DrawerFit.Result(normal, 1f, false)
+        }
+        iconPx = (icon * fit.scale).roundToInt()
+        itemLabelSp = labelSizeSp * fit.scale
+        itemHeight = fit.item.toInt().coerceAtLeast(1)
+        // Le contenu est centré dans sa case : on remonte la liste de la moitié du vide.
+        val content = iconPx + gap + label * fit.scale
+        val padTop = (top - (itemHeight - content) / 2f).roundToInt().coerceAtLeast(0)
+        val onScreen = onePage && fit.fits
+        val padBottom = if (onScreen) (height - padTop - rows * itemHeight).coerceAtLeast(0) else i.bottom + context.dpi(16f)
+        scrollable = !onScreen
+        if (onScreen) list.scrollToPosition(0)
+        list.setPadding(i.left, padTop, i.right, padBottom)
         adapter.notifyDataSetChanged()
     }
 
@@ -358,7 +391,7 @@ class DrawerView(
             v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, itemHeight.coerceAtLeast(1))
             v.iconSizePx = iconPx
             v.showLabel = showLabels
-            v.labelSizeSp = labelSizeSp
+            v.labelSizeSp = itemLabelSp
             v.label = app.label
             v.icon = icons.icon(app)
             v.dim = emphasis?.get(app.component.packageName) ?: 1f
@@ -374,5 +407,11 @@ class DrawerView(
     private companion object {
         /** Vitesse des effets (sauf le glissement) : 2 = deux fois plus vite que leur temps de base. */
         const val EFFECT_SPEED = 2L
+
+        /** Écart entre la barre d'état et le haut des premières icônes, en dp. */
+        const val TOP_GAP_DP = 4f
+
+        /** « Tout sur une page » : écart minimal en bas, au-dessus de la barre de navigation, en dp. */
+        const val BOTTOM_GAP_DP = 8f
     }
 }

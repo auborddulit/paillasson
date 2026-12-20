@@ -86,6 +86,11 @@ class Prefs(context: Context) {
         get() = sp.getInt("drawer_row_height", 100)
         set(v) = edit { putInt("drawer_row_height", v) }
 
+    /** Tiroir sans défilement : les lignes se resserrent (puis les icônes rétrécissent) pour tout faire tenir. */
+    var drawerOnePage: Boolean
+        get() = sp.getBoolean("drawer_one_page", false)
+        set(v) = edit { putBoolean("drawer_one_page", v) }
+
     /** Couleur du fond du tiroir (RVB, sans transparence). Par défaut : celle de ton Neo. */
     var drawerBgColor: Int
         get() = sp.getInt("drawer_bg_color", 0x040404)
@@ -113,7 +118,7 @@ class Prefs(context: Context) {
         get() = sp.getString("drawer_effect", null) ?: "slide"
         set(v) = edit { putString("drawer_effect", v) }
 
-    /** Tiroir : les apps peu ouvertes deviennent transparentes (statistiques d'utilisation d'Android). */
+    /** Tiroir : les apps peu ouvertes depuis le tiroir deviennent transparentes (comptées par Paillasson). */
     var drawerEmphasis: Boolean
         get() = sp.getBoolean("drawer_emphasis", false)
         set(v) = edit { putBoolean("drawer_emphasis", v) }
