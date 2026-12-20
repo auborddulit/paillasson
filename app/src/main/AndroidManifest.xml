@@ -10,10 +10,15 @@
         tools:ignore="QueryAllPackagesPermission" />
     <!-- « Désinstaller » depuis le tiroir -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- Mettre en avant les apps les plus ouvertes : l'utilisateur l'accorde dans les paramètres d'Android -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         tools:targetApi="33"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"

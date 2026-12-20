@@ -50,6 +50,14 @@ class AppIconView(context: Context) : View(context) {
     /** … ou en pixels fixes (tiroir), si > 0. */
     var iconSizePx = 0
 
+    /** Opacité de l'app entière (icône et nom), 1 = nette. Sert à la mise en avant du tiroir. */
+    var dim = 1f
+        set(v) {
+            if (field == v) return
+            field = v
+            invalidate()
+        }
+
     /** Dernier point touché, pour que l'icône glissée reste sous le doigt. */
     var lastDownX = 0f
         private set
@@ -98,6 +106,8 @@ class AppIconView(context: Context) : View(context) {
 
     override fun onDraw(canvas: Canvas) {
         val d = icon ?: return
+        // Une seule couche pour l'icône et le nom : ils pâlissent ensemble, sans se voir l'un à travers l'autre.
+        val layer = if (dim < 1f) canvas.saveLayerAlpha(0f, 0f, width.toFloat(), height.toFloat(), (dim * 255).roundToInt()) else -1
         iconBounds(bounds)
         d.bounds = bounds
         d.draw(canvas)
@@ -105,5 +115,6 @@ class AppIconView(context: Context) : View(context) {
             val text = TextUtils.ellipsize(label, textPaint, width - context.dp(4f), TextUtils.TruncateAt.END)
             canvas.drawText(text, 0, text.length, width / 2f, bounds.bottom + labelGap + textPaint.textSize, textPaint)
         }
+        if (layer >= 0) canvas.restoreToCount(layer)
     }
 }

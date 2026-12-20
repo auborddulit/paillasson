@@ -37,6 +37,7 @@ import fr.auborddulit.paillasson.data.HomeItem
 import fr.auborddulit.paillasson.data.ItemType
 import fr.auborddulit.paillasson.data.LayoutStore
 import fr.auborddulit.paillasson.data.Prefs
+import fr.auborddulit.paillasson.data.UsageScores
 import fr.auborddulit.paillasson.drawer.DrawerEffect
 import fr.auborddulit.paillasson.drawer.DrawerView
 import fr.auborddulit.paillasson.home.AppIconView
@@ -55,6 +56,7 @@ import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
 import fr.auborddulit.paillasson.widgets.WidgetPlaceholderView
 import fr.auborddulit.paillasson.widgets.WidgetsPanel
+import java.util.concurrent.Executors
 import java.util.function.Consumer
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -92,6 +94,11 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private var appliedRevision = Long.MIN_VALUE
     private var hidden: Set<String> = emptySet()
     private val widgetViews = HashMap<Int, PaillassonWidgetView>()
+
+    // Mise en avant des apps les plus ouvertes : lecture des statistiques d'Android hors du fil principal.
+    private lateinit var usage: UsageScores
+    private val worker = Executors.newSingleThreadExecutor()
+    private var usageScores: Map<String, Double>? = null
 
     // Fond du tiroir (réglage « Fond ») : effet appliqué à l'accueil selon la position du tiroir.
     private var drawerBgMode = Prefs.DRAWER_BG_COLOR
@@ -133,6 +140,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             state.getIntArray(STATE_CELL)?.takeIf { it.size == 4 }?.let { pendingCell = Cell(it[0], it[1], it[2], it[3]) }
         }
         menus = ItemMenus(this, repo, prefs)
+        usage = UsageScores(this)
 
         root = FrameLayout(this)
         workspace = WorkspaceView(this, this)
@@ -196,6 +204,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
             // Élément ajouté ailleurs (raccourci ou widget épinglé depuis une app).
             rebuildWorkspace()
         }
+        refreshEmphasis()
         // Une seule page : fond d'écran centré.
         workspace.post {
             workspace.windowToken?.let { token ->
@@ -220,6 +229,7 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     }
 
     override fun onDestroy() {
+        worker.shutdownNow()
         repo.launcherApps.unregisterCallback(appsCallback)
         super.onDestroy()
     }
@@ -287,7 +297,45 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         hidden = prefs.hiddenApps()
         apps = repo.loadAll(prefs.labels())
         drawer.setApps(apps.filter { it.key !in hidden })
+        applyEmphasis()
         rebuildWorkspace()
+    }
+
+    /** Relit les ouvertures (en arrière-plan), au retour sur l'accueil : la dernière app ouverte compte. */
+    private fun refreshEmphasis() {
+        if (!prefs.drawerEmphasis || !usage.hasAccess()) {
+            usageScores = null
+            applyEmphasis()
+            return
+        }
+        worker.execute {
+            val scores = try {
+                usage.update()
+            } catch (e: Exception) {
+                null
+            }
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                usageScores = scores
+                applyEmphasis()
+            }
+        }
+    }
+
+    /** Opacité de chaque app du tiroir selon son palier ; toutes nettes sans réglage ni chiffres. */
+    private fun applyEmphasis() {
+        val scores = usageScores
+        if (!prefs.drawerEmphasis || scores == null) {
+            drawer.setEmphasis(null)
+            return
+        }
+        val shown = apps.filter { it.key !in hidden }
+        val now = System.currentTimeMillis()
+        val fresh = shown.filter { now - it.info.firstInstallTime < UsageScores.NEW_APP_MS }.map { it.component.packageName }.toSet()
+        val fade = prefs.drawerEmphasisFade / 100f
+        drawer.setEmphasis(
+            UsageScores.tiers(shown.map { it.component.packageName }, scores, fresh).mapValues { (_, level) -> 1f - fade * (1f - level) },
+        )
     }
 
     /** Une app masquée disparaît aussi de l'accueil ; sa case n'est pas comptée comme prise. */
