@@ -90,6 +90,14 @@
     <string name="drawer_effect_crt">Télé cathodique</string>
     <string name="drawer_effect_hyper">Hyperespace</string>
     <string name="drawer_effect_scan">Scanner</string>
+    <string name="settings_emphasis">Mettre en avant les apps les plus ouvertes</string>
+    <string name="settings_emphasis_help">Les apps que tu ouvres peu deviennent transparentes. Les apps installées depuis moins de 3 jours restent nettes.</string>
+    <string name="settings_usage_access">Accès aux données d\'utilisation</string>
+    <string name="settings_usage_access_help">Android compte combien de fois tu ouvres chaque app. Ces chiffres restent sur le téléphone.</string>
+    <string name="settings_usage_on">Autorisé</string>
+    <string name="settings_usage_off">À autoriser</string>
+    <string name="settings_usage_unavailable">Ce téléphone ne propose pas l\'accès aux données d\'utilisation.</string>
+    <string name="settings_emphasis_fade">Transparence des apps peu ouvertes</string>
     <string name="settings_section_icons">Icônes</string>
     <string name="settings_icon_pack">Pack d\'icônes</string>
     <string name="settings_system_icons">Icônes système</string>

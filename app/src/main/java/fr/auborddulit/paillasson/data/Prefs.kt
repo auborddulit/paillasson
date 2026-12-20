@@ -113,6 +113,16 @@ class Prefs(context: Context) {
         get() = sp.getString("drawer_effect", null) ?: "slide"
         set(v) = edit { putString("drawer_effect", v) }
 
+    /** Tiroir : les apps peu ouvertes deviennent transparentes (statistiques d'utilisation d'Android). */
+    var drawerEmphasis: Boolean
+        get() = sp.getBoolean("drawer_emphasis", false)
+        set(v) = edit { putBoolean("drawer_emphasis", v) }
+
+    /** Transparence des apps les moins ouvertes, en % ; les apps moyennes en prennent la moitié. */
+    var drawerEmphasisFade: Int
+        get() = sp.getInt("drawer_emphasis_fade", 60)
+        set(v) = edit { putInt("drawer_emphasis_fade", v) }
+
     /** Intensité du flou derrière le tiroir, en % du flou le plus fort. */
     var drawerBlur: Int
         get() = sp.getInt("drawer_blur", 60)

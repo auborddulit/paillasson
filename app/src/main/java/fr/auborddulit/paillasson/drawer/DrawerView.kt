@@ -127,6 +127,16 @@ class DrawerView(
         computeSizes()
     }
 
+    /** Opacité par package (mise en avant des apps les plus ouvertes) ; null = toutes nettes. */
+    private var emphasis: Map<String, Float>? = null
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun setEmphasis(alphaByPackage: Map<String, Float>?) {
+        if (alphaByPackage == emphasis) return
+        emphasis = alphaByPackage
+        adapter.notifyDataSetChanged()
+    }
+
     @SuppressLint("NotifyDataSetChanged")
     fun setApps(apps: List<AppEntry>) {
         adapter.items = apps
@@ -351,6 +361,7 @@ class DrawerView(
             v.labelSizeSp = labelSizeSp
             v.label = app.label
             v.icon = icons.icon(app)
+            v.dim = emphasis?.get(app.component.packageName) ?: 1f
             v.setOnClickListener { actions.launch(app, v) }
             // Appui long : on glisse vers l'accueil ; sans bouger, le menu s'ouvre au lâcher.
             v.setOnLongClickListener {
