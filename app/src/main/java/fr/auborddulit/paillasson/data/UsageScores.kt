@@ -15,6 +15,11 @@ import kotlin.math.pow
 class UsageScores(context: Context) {
     private val sp = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    init {
+        // Chiffres de l'ancienne version (statistiques d'Android : alarmes, liens ouverts…) : on les oublie.
+        if (OLD_KEYS.any { sp.contains(it) }) sp.edit().apply { OLD_KEYS.forEach { remove(it) } }.apply()
+    }
+
     /** Poids de chaque package à l'instant [now]. */
     fun scores(now: Long = System.currentTimeMillis()): Map<String, Double> {
         val ref = sp.getLong(KEY_REF, 0L)
@@ -42,8 +47,9 @@ class UsageScores(context: Context) {
 
     companion object {
         private const val FILE = "paillasson_usage"
-        private const val KEY_SCORES = "scores"
-        private const val KEY_REF = "ref"
+        private const val KEY_SCORES = "drawer_scores"
+        private const val KEY_REF = "drawer_ref"
+        private val OLD_KEYS = listOf("scores", "ref", "last_package")
 
         /** Une ouverture perd la moitié de son poids en 14 jours. */
         const val HALF_LIFE_MS = 14L * 24 * 3600 * 1000
