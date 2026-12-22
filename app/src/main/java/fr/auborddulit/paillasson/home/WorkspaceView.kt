@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.home
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -31,6 +32,7 @@ import kotlin.math.roundToInt
  * bas → notifications, double-tap → verrouiller, appui long → menu.
  * Sur un widget, les gestes vont au widget (pour que l'agenda défile).
  */
+@SuppressLint("ViewConstructor") // créée seulement dans le code, avec ses callbacks
 class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(context) {
 
     interface Callbacks {
@@ -196,6 +198,8 @@ class WorkspaceView(context: Context, private val cb: Callbacks) : ViewGroup(con
         return false
     }
 
+    // Pas de clic sur l'accueil : seulement des gestes (glisser, double-tap, appui long).
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             // Arrive ici seulement si aucun élément n'a pris le toucher : zone vide.

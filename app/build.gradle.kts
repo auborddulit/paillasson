@@ -63,7 +63,7 @@ android {
 
 dependencies {
     implementation(project(":kit-base"))
-    implementation("androidx.recyclerview:recyclerview:1.3.2")
+    implementation("androidx.recyclerview:recyclerview:1.4.0")
 
     testImplementation("junit:junit:4.13.2")
     // Vraie implémentation d'org.json pour les tests JVM (celle d'Android n'est qu'un bouchon)
