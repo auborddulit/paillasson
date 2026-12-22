@@ -24,6 +24,7 @@ import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.icons.IconProvider
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
@@ -202,7 +203,7 @@ class DrawerView(
         itemLabelSp = labelSizeSp * fit.scale
         itemHeight = fit.item.toInt().coerceAtLeast(1)
         // Le contenu est centré dans sa case : on remonte la liste de la moitié du vide.
-        val content = iconPx + gap + label * fit.scale
+        val content = min(iconPx + gap + label * fit.scale, itemHeight.toFloat())
         val padTop = (top - (itemHeight - content) / 2f).roundToInt().coerceAtLeast(0)
         val onScreen = onePage && fit.fits
         val padBottom = if (onScreen) (height - padTop - rows * itemHeight).coerceAtLeast(0) else i.bottom + context.dpi(16f)
@@ -238,7 +239,7 @@ class DrawerView(
         val target = closedY
         if (!animated) {
             translationY = target
-            visibility = INVISIBLE
+            hide()
             report()
             return
         }
@@ -250,10 +251,16 @@ class DrawerView(
         animate().translationY(target).setDuration(200).setInterpolator(AccelerateInterpolator())
             .setUpdateListener { report() }
             .withEndAction {
-                if (!isOpen) visibility = INVISIBLE
+                if (!isOpen) hide()
                 report()
             }
             .start()
+    }
+
+    /** Fermé : caché, et revenu en haut pour la prochaine ouverture (un effet part des cases du haut). */
+    private fun hide() {
+        visibility = INVISIBLE
+        list.scrollToPosition(0)
     }
 
     private fun stopAnimations() {
@@ -280,7 +287,7 @@ class DrawerView(
                     shown = 1f
                     setBackgroundColor(bgArgb)
                     if (!opening && !isOpen) {
-                        visibility = INVISIBLE
+                        hide()
                         translationY = closedY
                     }
                     invalidate()
@@ -326,6 +333,10 @@ class DrawerView(
         lastTime = ev.eventTime
     }
 
+    // En cours de fermeture : on avale le toucher. Tirer à nouveau annulait la fermeture et laissait
+    // le tiroir à l'écran, marqué fermé (Retour et Accueil ne le fermaient plus).
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean = if (!isOpen) true else super.dispatchTouchEvent(ev)
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -360,7 +371,8 @@ class DrawerView(
                 track(ev)
                 if (!dragging && ev.rawY - downRawY > slop) {
                     dragging = true
-                    downRawY = ev.rawY
+                    downRawY = ev.rawY - translationY
+                    stopAnimations()
                 }
                 if (dragging) place(max(0f, ev.rawY - downRawY))
             }
@@ -384,6 +396,17 @@ class DrawerView(
         override fun getItemCount() = items.size
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(AppIconView(parent.context))
+
+        // Un effet transforme les cases à l'écran ; une case qui en sort (cache, recyclage) doit revenir normale.
+        override fun onViewDetachedFromWindow(holder: Holder) {
+            holder.view.apply {
+                alpha = 1f
+                scaleX = 1f
+                scaleY = 1f
+                translationX = 0f
+                translationY = 0f
+            }
+        }
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val app = items[position]
