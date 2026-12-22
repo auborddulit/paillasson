@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.widgets
 
+import android.annotation.SuppressLint
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetProviderInfo
@@ -82,6 +83,8 @@ class PaillassonWidgetView(context: Context) : AppWidgetHostView(context) {
         return longPressed
     }
 
+    // Pas de clic ici : seulement l'appui long, qui ouvre le menu du widget.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         // Appelé quand aucun enfant du widget ne prend le toucher : on le garde quand même
         // pour pouvoir détecter l'appui long (et ne pas le laisser à l'accueil).

@@ -46,6 +46,23 @@ class DrawerFitTest {
     }
 
     @Test
+    fun lowRowHeightKeepsRowsWhenTheyFit() {
+        // Hauteur des lignes à 60 % : case 110.6 plus basse que son contenu 142.3 ; 20 lignes tiennent dans 2242.
+        val r = DrawerFit.fit(20, normal = 110.6f, icon = 100f, label = 32.3f, gap = 10f, avail = 2242f, minGap = 5f)
+        assertEquals(110.6f, r.item)
+        assertEquals(1f, r.scale)
+        assertTrue(r.fits)
+    }
+
+    @Test
+    fun rowsNeverGrowTallerThanNormal() {
+        val r = DrawerFit.fit(25, normal = 110.6f, icon = 100f, label = 32.3f, gap = 10f, avail = 2242f, minGap = 5f)
+        assertTrue(r.item <= 110.6f)
+        assertTrue(r.scale < 1f)
+        assertTrue(r.fits)
+    }
+
+    @Test
     fun emptyDrawerFits() {
         assertTrue(fit(0, 100f).fits)
     }

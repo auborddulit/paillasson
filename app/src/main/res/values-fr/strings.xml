@@ -126,10 +126,12 @@
     <string name="backup_imported">Configuration importée</string>
     <plurals name="icon_count">
         <item quantity="one">%d icône</item>
+        <item quantity="many">%d d\'icônes</item>
         <item quantity="other">%d icônes</item>
     </plurals>
     <plurals name="backup_imported_widgets">
         <item quantity="one">Configuration importée : %d widget à réactiver d\'une touche sur l\'accueil</item>
+        <item quantity="many">Configuration importée : %d de widgets à réactiver d\'une touche sur l\'accueil</item>
         <item quantity="other">Configuration importée : %d widgets à réactiver d\'une touche sur l\'accueil</item>
     </plurals>
 

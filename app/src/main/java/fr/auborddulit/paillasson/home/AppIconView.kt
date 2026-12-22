@@ -1,5 +1,6 @@
 package fr.auborddulit.paillasson.home
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -78,6 +79,8 @@ class AppIconView(context: Context) : View(context) {
         isHapticFeedbackEnabled = true
     }
 
+    // On note seulement le point touché : le clic (performClick) reste géré par super.onTouchEvent.
+    @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
             lastDownX = event.x

@@ -1,6 +1,7 @@
 package fr.auborddulit.paillasson.drawer
 
 import kotlin.math.floor
+import kotlin.math.min
 
 /**
  * Réglage « Tout sur une page » : hauteur des lignes et taille des icônes pour que toutes les
@@ -26,19 +27,20 @@ internal object DrawerFit {
      */
     fun fit(rows: Int, normal: Float, icon: Float, label: Float, gap: Float, avail: Float, minGap: Float): Result {
         fun content(s: Float) = s * (icon + label) + gap
-        fun span(item: Float, s: Float) = (rows - 1) * item + content(s)
+        // Une case plus basse que son contenu (hauteur des lignes basse) : l'icône rétrécit pour tenir.
+        fun span(item: Float, s: Float) = (rows - 1) * item + min(content(s), item)
         if (rows <= 0 || span(normal, 1f) <= avail) return Result(normal, 1f, true)
         if (rows == 1) {
             val s = ((avail - gap) / (icon + label)).coerceIn(MIN_SCALE, 1f)
-            return Result(normal, s, content(s) <= avail)
+            return Result(min(normal, avail), s, content(s) <= avail)
         }
-        // Lignes resserrées, icônes à leur taille.
-        val tight = floor((avail - content(1f)) / (rows - 1))
-        if (tight >= content(1f) + minGap) return Result(tight, 1f, true)
-        // Lignes serrées au plus ; icônes et noms rétrécissent.
+        // Lignes resserrées, icônes à leur taille (ou à celle que la case permet déjà).
+        val tight = floor((avail - min(content(1f), normal)) / (rows - 1))
+        if (tight >= min(content(1f) + minGap, normal)) return Result(tight, 1f, true)
+        // Lignes serrées au plus ; icônes et noms rétrécissent. Jamais plus hautes que la normale.
         val s = ((avail - (rows - 1) * minGap - rows * gap) / (rows * (icon + label))).coerceIn(MIN_SCALE, 1f)
         val c = content(s)
-        val item = floor((avail - c) / (rows - 1)).coerceAtLeast(c + minGap)
+        val item = min(floor((avail - c) / (rows - 1)).coerceAtLeast(c + minGap), normal)
         return Result(item, s, span(item, s) <= avail + 0.5f)
     }
 }

@@ -232,7 +232,7 @@ class Prefs(context: Context) {
                 is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
             }
         }
-        e.putBoolean(KEY_FIRST_RUN, true).putLong(KEY_VERSION, System.nanoTime()).commit()
+        e.putBoolean(KEY_FIRST_RUN, true).putLong(KEY_VERSION, System.nanoTime()).apply()
     }
 
     var firstRunDone: Boolean

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Texts in English (default language). Translations: values-<lang>/strings.xml, same keys. -->
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">Paillasson</string>
     <string name="settings_title">Paillasson settings</string>
     <string name="lock_service_label">Paillasson — lock</string>
@@ -28,7 +28,7 @@
     <string name="toast_shortcut_unavailable">Shortcut unavailable</string>
     <string name="toast_app_hidden">“%1$s” hidden. Settings › Hidden apps to show it again.</string>
     <string name="toast_home_full">No more room on the home screen</string>
-    <string name="toast_widget_no_room">Not enough room for this widget (%1$d × %2$d cells)</string>
+    <string name="toast_widget_no_room" tools:ignore="PluralsCandidate">Not enough room for this widget (%1$d × %2$d cells)</string>
     <string name="toast_no_room_here">No room here</string>
     <string name="toast_enable_lock">Turn on “Paillasson — lock” in Accessibility</string>
     <string name="toast_home_locked">Home screen locked</string>
