@@ -23,6 +23,7 @@ import fr.auborddulit.paillasson.core.key
 import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.data.Prefs
 import java.io.File
+import java.time.LocalDate
 import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 
@@ -30,67 +31,86 @@ import org.xmlpull.v1.XmlPullParserFactory
  * Icônes des apps : icônes choisies à la main, sinon pack d'icônes (format ADW/Nova, comme Arcticons),
  * sinon pack d'appoint (Trait d'Union par exemple), sinon icône système (en monochrome si demandé et disponible).
  *
+ * Un pack peut annoncer une icône datée (voir [DatedIcons]) : l'app montre alors le dessin du jour,
+ * et [refreshDay] fait oublier celui de la veille.
+ *
  * Les Drawable du cache sont partagés : les vues fixent leurs bornes juste avant de dessiner.
  */
 class IconProvider(private val context: Context, private val prefs: Prefs) {
     private val pm: PackageManager = context.packageManager
     private val cache = LruCache<String, Drawable>(512)
 
+    /** Un pack installé : ses ressources et ce que dit son appfilter.xml. */
+    private class Pack(
+        val name: String,
+        val res: Resources,
+        /** Activité (« paquet/classe ») → dessin. */
+        val items: Map<String, String>,
+        /** Activité → préfixe des dessins datés (ligne « calendar »). */
+        val dated: Map<String, String>,
+    ) {
+        val itemsByPackage = byPackage(items)
+        val datedByPackage = byPackage(dated)
+
+        private fun byPackage(map: Map<String, String>): Map<String, String> {
+            val byPkg = HashMap<String, String>()
+            for ((comp, value) in map) byPkg.putIfAbsent(comp.substringBefore('/'), value)
+            return byPkg
+        }
+    }
+
     var packName: String = ""
         private set
-    private var packRes: Resources? = null
-    private var appFilter: Map<String, String> = emptyMap()
-    private var appFilterByPackage: Map<String, String> = emptyMap()
+    private var pack: Pack? = null
     private var overrides: Map<String, String> = emptyMap()
 
     /** Pack d'appoint : seulement pour les apps absentes du premier pack. "" = aucun. */
     var fallbackPackName: String = ""
         private set
-    private var fallbackRes: Resources? = null
-    private var fallbackFilter: Map<String, String> = emptyMap()
-    private var fallbackFilterByPackage: Map<String, String> = emptyMap()
+    private var fallbackPack: Pack? = null
+
+    /** Jour du mois montré par les icônes datées, et clés de cache de ces icônes. */
+    private var day = today()
+    private val datedKeys = HashSet<String>()
 
     fun reload() {
         cache.evictAll()
+        datedKeys.clear()
+        day = today()
         overrides = prefs.overrides()
         packName = prefs.iconPack.orEmpty()
-        packRes = null
-        appFilter = emptyMap()
-        appFilterByPackage = emptyMap()
-        loadPack(packName)?.let { (res, map) ->
-            packRes = res
-            appFilter = map
-            appFilterByPackage = byPackage(map)
-        }
+        pack = loadPack(packName)
         // Le même pack choisi deux fois ne sert à rien : on ignore alors le pack d'appoint.
         fallbackPackName = prefs.iconPackFallback.orEmpty().takeIf { it != packName }.orEmpty()
-        fallbackRes = null
-        fallbackFilter = emptyMap()
-        fallbackFilterByPackage = emptyMap()
-        loadPack(fallbackPackName)?.let { (res, map) ->
-            fallbackRes = res
-            fallbackFilter = map
-            fallbackFilterByPackage = byPackage(map)
-        }
+        fallbackPack = loadPack(fallbackPackName)
     }
 
-    /** Ressources et table appfilter d'un pack installé ; null si aucun pack ou s'il est illisible. */
-    private fun loadPack(name: String): Pair<Resources, Map<String, String>>? {
+    /** Un pack installé ; null si aucun pack ou s'il est illisible. */
+    private fun loadPack(name: String): Pack? {
         if (name.isEmpty()) return null
         return try {
-            val res = pm.getResourcesForApplication(name)
-            res to parseAppFilter(res, name)
+            parsePack(name, pm.getResourcesForApplication(name))
         } catch (e: Exception) {
             Log.w(TAG, "Pack d'icônes $name illisible", e)
             null
         }
     }
 
-    private fun byPackage(map: Map<String, String>): Map<String, String> {
-        val byPkg = HashMap<String, String>()
-        for ((comp, drawable) in map) byPkg.putIfAbsent(comp.substringBefore('/'), drawable)
-        return byPkg
+    /**
+     * À appeler quand la date a pu changer (minuit, réglage de l'heure, retour sur l'accueil) :
+     * oublie les icônes datées de la veille. Vrai s'il y en a à redessiner.
+     */
+    fun refreshDay(): Boolean {
+        val now = today()
+        if (now == day) return false
+        day = now
+        if (datedKeys.isEmpty()) return false
+        datedKeys.forEach { cache.remove(it) }
+        datedKeys.clear()
+        return true
     }
+
+    private fun today(): Int = LocalDate.now().dayOfMonth
 
     /** Vrai si [packageName] est l'un des deux packs utilisés (sa mise à jour demande de tout recharger). */
     fun usesPack(packageName: String): Boolean =
@@ -108,26 +128,40 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
     fun icon(app: AppEntry): Drawable {
         val key = app.component.key() + "#" + app.userSerial
         cache.get(key)?.let { return it }
-        val d = compute(app.info)
+        val info = app.info
+        val choice = overrides[info.componentName.key()]
+        var d = (if (choice != null) forChoice(info, choice) else null)
+            ?: autoIcon(info) { datedKeys += key }
+        if (info.user != Process.myUserHandle()) d = pm.getUserBadgedIcon(d, info.user)
         cache.put(key, d)
         return d
     }
 
-    private fun compute(info: LauncherActivityInfo): Drawable {
-        val choice = overrides[info.componentName.key()]
-        var d = (if (choice != null) forChoice(info, choice) else null) ?: autoIcon(info)
-        if (info.user != Process.myUserHandle()) d = pm.getUserBadgedIcon(d, info.user)
-        return d
+    /**
+     * Icône automatique : celle du pack, sinon celle du pack d'appoint, sinon celle de l'app.
+     * [onDated] est appelé si c'est le dessin du jour d'une icône datée.
+     */
+    private inline fun autoIcon(info: LauncherActivityInfo, onDated: () -> Unit = {}): Drawable {
+        for (p in listOfNotNull(pack, fallbackPack)) {
+            datedDrawable(p, info)?.let {
+                onDated()
+                return it
+            }
+            val comp = info.componentName
+            val name = p.items[comp.key()] ?: p.itemsByPackage[comp.packageName]
+            name?.let { drawableFrom(p, it) }?.let { return it }
+        }
+        return fallback(info)
     }
 
-    /** Icône automatique : celle du pack, sinon celle du pack d'appoint, sinon celle de l'app. */
-    private fun autoIcon(info: LauncherActivityInfo): Drawable {
+    /** Dessin du jour, si [p] annonce une icône datée pour cette app et qu'il a bien ce dessin. */
+    private fun datedDrawable(p: Pack, info: LauncherActivityInfo): Drawable? {
         val comp = info.componentName
-        val name = appFilter[comp.key()] ?: appFilterByPackage[comp.packageName]
-        name?.let { packDrawable(it) }?.let { return it }
-        val other = fallbackFilter[comp.key()] ?: fallbackFilterByPackage[comp.packageName]
-        other?.let { drawableFrom(fallbackRes, fallbackPackName, it) }?.let { return it }
-        return fallback(info)
+        // Une icône fixe déclarée pour cette activité précise passe avant le calendrier d'une autre activité de l'app.
+        val prefix = p.dated[comp.key()]
+            ?: p.datedByPackage[comp.packageName].takeIf { comp.key() !in p.items }
+            ?: return null
+        return DatedIcons.names(prefix, day).firstNotNullOfOrNull { drawableFrom(p, it) }
     }
 
     /**
@@ -167,7 +201,7 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
 
     private fun fallback(info: LauncherActivityInfo): Drawable {
         val base = info.getIcon(context.resources.displayMetrics.densityDpi)
-        if (prefs.monoFallback && (packRes != null || fallbackRes != null) && Build.VERSION.SDK_INT >= 33 && base is AdaptiveIconDrawable) {
+        if (prefs.monoFallback && (pack != null || fallbackPack != null) && Build.VERSION.SDK_INT >= 33 && base is AdaptiveIconDrawable) {
             base.monochrome?.let { mono ->
                 // La couche monochrome fait 108 dp dont ~66 dp utiles : on l'agrandit
                 // pour qu'elle ait la même taille que les icônes du pack.
@@ -177,15 +211,14 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         return base
     }
 
-    fun packDrawable(name: String): Drawable? = drawableFrom(packRes, packName, name)
+    fun packDrawable(name: String): Drawable? = pack?.let { drawableFrom(it, name) }
 
-    private fun drawableFrom(res: Resources?, pack: String, name: String): Drawable? {
-        if (res == null) return null
+    private fun drawableFrom(p: Pack, name: String): Drawable? {
         @Suppress("DiscouragedApi")
-        val id = res.getIdentifier(name, "drawable", pack)
+        val id = p.res.getIdentifier(name, "drawable", p.name)
         if (id == 0) return null
         return try {
-            res.getDrawable(id, null)
+            p.res.getDrawable(id, null)
         } catch (e: Exception) {
             null
         }
@@ -193,34 +226,36 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
 
     /** Tous les dessins du pack (pour choisir une icône à la main). */
     fun drawableNames(): List<String> {
-        val res = packRes ?: return emptyList()
+        val p = pack ?: return emptyList()
         val names = LinkedHashSet<String>()
         try {
-            openXml(res, packName, "drawable")?.let { p ->
-                forEachItem(p) { names.add(it.getAttributeValue(null, "drawable") ?: return@forEachItem) }
+            openXml(p.res, p.name, "drawable")?.let { xml ->
+                forEachTag(xml) { if (it.name == "item") it.getAttributeValue(null, "drawable")?.let(names::add) }
             }
         } catch (e: Exception) {
             Log.w(TAG, "drawable.xml illisible", e)
         }
-        if (names.isEmpty()) names.addAll(appFilter.values)
+        if (names.isEmpty()) names.addAll(p.items.values)
         return names.filter { it.isNotBlank() }.sorted()
     }
 
-    private fun parseAppFilter(res: Resources, pack: String): Map<String, String> {
-        val map = HashMap<String, String>()
-        val parser = openXml(res, pack, "appfilter") ?: return map
-        forEachItem(parser) { p ->
-            val comp = p.getAttributeValue(null, "component") ?: return@forEachItem
-            val drawable = p.getAttributeValue(null, "drawable") ?: return@forEachItem
-            if (comp.startsWith("ComponentInfo{") && comp.endsWith("}")) {
-                val inner = comp.substring("ComponentInfo{".length, comp.length - 1)
-                val pkg = inner.substringBefore('/')
-                var cls = inner.substringAfter('/', "")
-                if (cls.startsWith(".")) cls = pkg + cls
-                if (pkg.isNotEmpty() && cls.isNotEmpty()) map.putIfAbsent("$pkg/$cls", drawable)
+    /** Lit appfilter.xml : les lignes « item » (icône fixe) et « calendar » (icône datée). */
+    private fun parsePack(name: String, res: Resources): Pack {
+        val items = HashMap<String, String>()
+        val dated = HashMap<String, String>()
+        openXml(res, name, "appfilter")?.let { xml ->
+            forEachTag(xml) { p ->
+                val (into, attribute) = when (p.name) {
+                    "item" -> items to "drawable"
+                    "calendar" -> dated to "prefix"
+                    else -> return@forEachTag
+                }
+                val comp = p.getAttributeValue(null, "component")?.let(DatedIcons::componentKey) ?: return@forEachTag
+                val value = p.getAttributeValue(null, attribute)?.takeIf { it.isNotEmpty() } ?: return@forEachTag
+                into.putIfAbsent(comp, value)
             }
         }
-        return map
+        return Pack(name, res, items, dated)
     }
 
     /** res/xml/<name>.xml, sinon assets/<name>.xml. */
@@ -237,10 +272,10 @@ class IconProvider(private val context: Context, private val prefs: Prefs) {
         }
     }
 
-    private inline fun forEachItem(p: XmlPullParser, block: (XmlPullParser) -> Unit) {
+    private inline fun forEachTag(p: XmlPullParser, block: (XmlPullParser) -> Unit) {
         var ev = p.eventType
         while (ev != XmlPullParser.END_DOCUMENT) {
-            if (ev == XmlPullParser.START_TAG && p.name == "item") block(p)
+            if (ev == XmlPullParser.START_TAG) block(p)
             ev = p.next()
         }
     }

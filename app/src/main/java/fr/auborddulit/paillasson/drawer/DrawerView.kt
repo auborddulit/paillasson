@@ -156,6 +156,10 @@ class DrawerView(
         adapter.notifyDataSetChanged()
     }
 
+    /** Les icônes ont changé (icônes datées, à minuit) : les redemander. */
+    @SuppressLint("NotifyDataSetChanged")
+    fun refreshIcons() = adapter.notifyDataSetChanged()
+
     fun setInsets(i: Insets) {
         insets = i
         computeSizes()

@@ -19,7 +19,7 @@ pour être maintenu seul.
 | **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
 | **Widgets** | ajout (toucher : première place libre ; appui long : glisser à l'endroit voulu), déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
 | **Tiroir** | liste A → Z, 5 effets d'ouverture (glissement, glitch, télé cathodique, hyperespace, scanner), apps peu ouvertes depuis le tiroir rendues transparentes (au choix, sans permission), « tout sur une page » sans défilement, colonnes, hauteur des lignes et taille du texte réglables, fond au choix : fond d'écran seul (l'accueil s'efface), fond d'écran et accueil floutés (Android 12+), ou couleur et opacité (transparent par défaut) |
-| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Trait d'Union), icône monochrome pour les apps absentes des deux |
+| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Trait d'Union), icône monochrome pour les apps absentes des deux, icône du jour pour les agendas (le numéro change à minuit) quand le pack la propose |
 | **Apps** | renommer, changer l'icône (pack, galerie, icône d'origine), masquer (tiroir et accueil) |
 | **Épinglage** | « Ajouter à l'écran d'accueil » depuis une app (raccourci ou widget) : posé directement |
 | **Sauvegarde** | export / import d'un fichier .json (tout remplacer) ; Seedvault ; widgets restaurés « à réactiver » d'une touche |
@@ -42,6 +42,9 @@ affiche seulement ses raccourcis.
   fond (Fond d'écran · Flouté · Couleur), intensité du flou, couleur et opacité du fond (voile sur le flou),
   apps les plus ouvertes depuis le tiroir mises en avant (les autres deviennent transparentes, réglable).
 - **Icônes** : pack d'icônes, pack d'appoint, icône monochrome pour les apps absentes des packs.
+  Sans réglage : un agenda montre le numéro du jour quand le pack lui donne une icône datée
+  (ligne `<calendar component="…" prefix="calendar_" />` de son `appfilter.xml`, dessins
+  `calendar_1` à `calendar_31` ; `calendar_01` est accepté aussi). Une icône choisie à la main reste fixe.
 - **Apparence** (menus et réglages ; l'accueil garde le fond d'écran) : thème Système · Clair · Sombre,
   couleur d'accent (Système, c'est-à-dire la couleur du fond d'écran, ou un des 6 accents du kit).
 - **Langue** (Android 13+) : Système · Français · English.
@@ -81,7 +84,8 @@ app/src/main/java/fr/auborddulit/paillasson/
 │             panneau des widgets (WidgetsPanel), widget à réactiver
 ├─ pinning/   PinRequestActivity (« Ajouter à l'écran d'accueil » depuis une app)
 ├─ drawer/    DrawerView
-├─ icons/     IconProvider (packs d'icônes), EditAppActivity (nom, icône), IconPickerActivity
+├─ icons/     IconProvider (packs d'icônes), DatedIcons (icône du jour, testé), EditAppActivity (nom, icône),
+│             IconPickerActivity
 ├─ system/    LockService (accessibilité), SystemActions (notifications)
 ├─ backup/    format de sauvegarde (Backup, testé), export / import (BackupIo)
 ├─ kit/       éléments du kit graphisme en vues Android (Kit : cartes, lignes, sélecteurs ; Bandeau)

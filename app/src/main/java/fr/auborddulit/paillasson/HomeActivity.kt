@@ -5,7 +5,10 @@ import android.app.ActivityOptions
 import android.app.WallpaperManager
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
 import android.graphics.Insets
@@ -44,6 +47,7 @@ import fr.auborddulit.paillasson.home.AppIconView
 import fr.auborddulit.paillasson.home.ItemMenus
 import fr.auborddulit.paillasson.home.MenuEntry
 import fr.auborddulit.paillasson.home.WorkspaceView
+import fr.auborddulit.paillasson.icons.DatedIcons
 import fr.auborddulit.paillasson.icons.EditAppActivity
 import fr.auborddulit.paillasson.icons.IconProvider
 import fr.auborddulit.paillasson.settings.SettingsActivity
@@ -56,6 +60,7 @@ import fr.auborddulit.paillasson.widgets.ResizeOverlay
 import fr.auborddulit.paillasson.widgets.WidgetController
 import fr.auborddulit.paillasson.widgets.WidgetPlaceholderView
 import fr.auborddulit.paillasson.widgets.WidgetsPanel
+import java.time.ZonedDateTime
 import java.util.function.Consumer
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -106,6 +111,13 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
     private val windowBlurListener = Consumer<Boolean> { allowed ->
         windowBlurAllowed = allowed
         applyDrawerBackdrop(drawer.progress)
+    }
+
+    // Icônes datées (calendriers) : au changement de jour, elles montrent le nouveau numéro.
+    private val dayHandler = Handler(Looper.getMainLooper())
+    private val dayTick = Runnable { checkDay() }
+    private val dayReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = checkDay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -190,6 +202,19 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         } catch (e: Exception) {
             // Rare (TransactionTooLarge…) : les widgets se mettront à jour au prochain retour.
         }
+        // Date, heure ou fuseau changés pendant que l'accueil est affiché.
+        val dayChanges = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(dayReceiver, dayChanges, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(dayReceiver, dayChanges)
+        }
+        // Le jour a pu changer pendant que l'accueil était caché.
+        checkDay()
     }
 
     override fun onResume() {
@@ -215,6 +240,8 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
 
     override fun onStop() {
         super.onStop()
+        unregisterReceiver(dayReceiver)
+        dayHandler.removeCallbacks(dayTick)
         windowManager.removeCrossWindowBlurEnabledListener(windowBlurListener)
         try {
             widgets.host.stopListening()
@@ -296,6 +323,20 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         drawer.setApps(apps.filter { it.key !in hidden })
         applyEmphasis()
         rebuildWorkspace()
+    }
+
+    /** Met les icônes datées au jour d'aujourd'hui, puis se donne rendez-vous à minuit. */
+    private fun checkDay() {
+        if (icons.refreshDay()) {
+            for (item in store.items) {
+                if (item.type != ItemType.APP) continue
+                val view = viewFor(item) as? AppIconView ?: continue
+                findApp(item)?.let { view.icon = icons.icon(it) }
+            }
+            drawer.refreshIcons()
+        }
+        dayHandler.removeCallbacks(dayTick)
+        dayHandler.postDelayed(dayTick, DatedIcons.millisToNextDay(ZonedDateTime.now()) + DAY_MARGIN_MS)
     }
 
     /** Opacité de chaque app du tiroir selon son palier ; toutes nettes sans le réglage. */
@@ -912,6 +953,9 @@ class HomeActivity : Activity(), WorkspaceView.Callbacks {
         /** Flou le plus fort (curseur à 100 %), en dp. */
         const val MAX_BLUR_DP = 48f
         const val ARCTICONS = "com.donnnno.arcticons"
+
+        /** Petit délai après minuit, pour être sûr d'être passé au jour suivant. */
+        const val DAY_MARGIN_MS = 500L
         const val NEW_ITEM = -1L
         const val STATE_CELL = "pending_widget_cell"
         const val STATE_REPLACE = "pending_widget_replace"
