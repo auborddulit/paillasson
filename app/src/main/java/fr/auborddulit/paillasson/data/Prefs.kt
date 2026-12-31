@@ -171,7 +171,7 @@ class Prefs(context: Context) {
 
     /**
      * Pack d'appoint : package du pack où chercher les apps absentes du premier pack
-     * (par exemple Trait d'Union à côté d'Arcticons). "" ou null = aucun.
+     * (par exemple Mister Trait à côté d'Arcticons). "" ou null = aucun.
      */
     var iconPackFallback: String?
         get() = sp.getString("icon_pack_fallback", null)

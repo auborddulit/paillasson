@@ -19,7 +19,7 @@ pour être maintenu seul.
 | **Accueil** | une seule page, grille réglable (7 × 14 par défaut), libellés au choix, sans dock, verrouillable |
 | **Widgets** | ajout (toucher : première place libre ; appui long : glisser à l'endroit voulu), déplacement, redimensionnement par poignées, crayon pour reconfigurer (Android 12+) |
 | **Tiroir** | liste A → Z, 5 effets d'ouverture (glissement, glitch, télé cathodique, hyperespace, scanner), apps peu ouvertes depuis le tiroir rendues transparentes (au choix, sans permission), « tout sur une page » sans défilement, colonnes, hauteur des lignes et taille du texte réglables, fond au choix : fond d'écran seul (l'accueil s'efface), fond d'écran et accueil floutés (Android 12+), ou couleur et opacité (transparent par défaut) |
-| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Trait d'Union), icône monochrome pour les apps absentes des deux, icône du jour pour les agendas (le numéro change à minuit) quand le pack la propose |
+| **Icônes** | packs d'icônes au format ADW/Nova (Arcticons…), pack d'appoint pour les apps absentes du premier pack (Mister Trait), icône monochrome pour les apps absentes des deux, icône du jour pour les agendas (le numéro change à minuit) quand le pack la propose |
 | **Apps** | renommer, changer l'icône (pack, galerie, icône d'origine), masquer (tiroir et accueil) |
 | **Épinglage** | « Ajouter à l'écran d'accueil » depuis une app (raccourci ou widget) : posé directement |
 | **Sauvegarde** | export / import d'un fichier .json (tout remplacer) ; Seedvault ; widgets restaurés « à réactiver » d'une touche |
