@@ -13,11 +13,11 @@
         <item name="android:textColorSecondary">@color/kit_texte_secondaire</item>
         <item name="android:textColorHint">@color/kit_texte_attenue</item>
         <item name="android:colorControlNormal">@color/kit_texte_attenue</item>
-        <!-- Accent par défaut (Sarcelle) : remplacé par la surcouche choisie -->
-        <item name="android:colorAccent">@color/kit_sarcelle</item>
-        <item name="android:colorPrimary">@color/kit_sarcelle</item>
+        <!-- Accent par défaut (Torrent) : remplacé par la surcouche choisie -->
+        <item name="android:colorAccent">@color/kit_torrent</item>
+        <item name="android:colorPrimary">@color/kit_torrent</item>
         <item name="android:colorControlActivated">?android:attr/colorAccent</item>
-        <item name="paillassonSurAccent">@color/kit_sarcelle_sur_accent</item>
+        <item name="paillassonSurAccent">@color/kit_torrent_sur_accent</item>
         <item name="android:popupMenuStyle">@style/Paillasson.Menu</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>

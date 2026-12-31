@@ -29,12 +29,12 @@ object Themes {
 
     val accents = listOf(
         Accent(Prefs.ACCENT_SYSTEM, KitR.string.kit_accent_systeme, R.color.accent_systeme, R.style.Accent_Systeme),
-        Accent("sarcelle", KitR.string.kit_accent_sarcelle, KitR.color.kit_sarcelle, R.style.Accent_Sarcelle),
-        Accent("bleu", KitR.string.kit_accent_bleu, KitR.color.kit_bleu, R.style.Accent_Bleu),
-        Accent("prune", KitR.string.kit_accent_prune, KitR.color.kit_prune, R.style.Accent_Prune),
-        Accent("cuivre", KitR.string.kit_accent_cuivre, KitR.color.kit_cuivre, R.style.Accent_Cuivre),
-        Accent("ocre", KitR.string.kit_accent_ocre, KitR.color.kit_ocre, R.style.Accent_Ocre),
-        Accent("vert", KitR.string.kit_accent_vert, KitR.color.kit_vert, R.style.Accent_Vert),
+        Accent("grenat", KitR.string.kit_accent_grenat, KitR.color.kit_grenat, R.style.Accent_Grenat),
+        Accent("abricot", KitR.string.kit_accent_abricot, KitR.color.kit_abricot, R.style.Accent_Abricot),
+        Accent("genet", KitR.string.kit_accent_genet, KitR.color.kit_genet, R.style.Accent_Genet),
+        Accent("sapin", KitR.string.kit_accent_sapin, KitR.color.kit_sapin, R.style.Accent_Sapin),
+        Accent("torrent", KitR.string.kit_accent_torrent, KitR.color.kit_torrent, R.style.Accent_Torrent),
+        Accent("gentiane", KitR.string.kit_accent_gentiane, KitR.color.kit_gentiane, R.style.Accent_Gentiane),
     )
 
     fun accent(prefs: Prefs): Accent = accents.firstOrNull { it.key == prefs.accent } ?: accents[0]
