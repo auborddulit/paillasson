@@ -116,7 +116,7 @@ class SettingsActivity : Activity() {
             }
             packRow.setValue(label(packs, prefs.iconPack.orEmpty()))
             add(packRow.view)
-            // Pack d'appoint : pour les apps absentes du premier pack (Trait d'Union à côté d'Arcticons)
+            // Pack d'appoint : pour les apps absentes du premier pack (Mister Trait à côté d'Arcticons)
             fallbackRow = Kit.row(
                 this@SettingsActivity, getString(R.string.settings_icon_pack_fallback),
                 sub = getString(R.string.settings_icon_pack_fallback_help),

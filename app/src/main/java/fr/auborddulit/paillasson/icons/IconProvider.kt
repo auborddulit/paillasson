@@ -29,7 +29,7 @@ import org.xmlpull.v1.XmlPullParserFactory
 
 /**
  * Icônes des apps : icônes choisies à la main, sinon pack d'icônes (format ADW/Nova, comme Arcticons),
- * sinon pack d'appoint (Trait d'Union par exemple), sinon icône système (en monochrome si demandé et disponible).
+ * sinon pack d'appoint (Mister Trait par exemple), sinon icône système (en monochrome si demandé et disponible).
  *
  * Un pack peut annoncer une icône datée (voir [DatedIcons]) : l'app montre alors le dessin du jour,
  * et [refreshDay] fait oublier celui de la veille.
