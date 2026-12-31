@@ -1,47 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icône de Paillasson : une porte, le paillasson au pied.
-     Dessin sur une toile de 48 (trait de 1, comme Arcticons), placé dans la zone sûre
-     de 66 dp au centre de l'icône adaptative de 108 dp (échelle 1,375, décalage 21). -->
+<!-- Fabriqué par kit-graphisme-app/outils/icones.py : ne pas modifier à la main. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
     <group
-        android:scaleX="1.375" android:scaleY="1.375"
-        android:translateX="21" android:translateY="21">
+        android:scaleX="1.25"
+        android:scaleY="1.25"
+        android:translateX="24"
+        android:translateY="24">
         <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="1"
+            android:pathData="M 14.209 30.256 V 5.777 A 1.632 1.632 0 0 1 15.841 4.146 H 32.159 A 1.632 1.632 0 0 1 33.791 5.777 V 30.256"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M15,30V7.5A1.5,1.5 0 0 1 16.5,6H31.5A1.5,1.5 0 0 1 33,7.5V30" />
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="1"
+            android:pathData="M 29.984 17.744 h 0"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M29.5,18.5h0" />
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="1"
+            android:pathData="M 10.945 34.607 H 37.055 L 40.319 41.135 H 7.681 Z"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M12,34H36L39,40H9Z" />
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="1"
+            android:pathData="M 9.857 41.135 V 43.854 M 13.121 41.135 V 43.854 M 16.385 41.135 V 43.854 M 19.648 41.135 V 43.854 M 22.912 41.135 V 43.854 M 26.176 41.135 V 43.854 M 29.44 41.135 V 43.854 M 32.703 41.135 V 43.854 M 35.967 41.135 V 43.854"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M11,40V42.5 M14,40V42.5 M17,40V42.5 M20,40V42.5 M23,40V42.5 M26,40V42.5 M29,40V42.5 M32,40V42.5 M35,40V42.5" />
+            android:strokeLineJoin="round" />
         <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFFFF"
-            android:strokeWidth="1"
+            android:pathData="M 14.209 37.871 H 33.791"
+            android:strokeColor="#14181A"
+            android:strokeWidth="1.6"
             android:strokeLineCap="round"
-            android:strokeLineJoin="round"
-            android:pathData="M15,37H33" />
+            android:strokeLineJoin="round" />
     </group>
 </vector>
