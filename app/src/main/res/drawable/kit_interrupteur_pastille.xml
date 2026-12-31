@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pastille de l'interrupteur : grande quand il est activé, petite quand il ne l'est pas.
+     Le fond transparent donne la même place aux deux, pour qu'elle glisse droit. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <size android:width="22dp" android:height="32dp" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+            <item android:width="22dp" android:height="22dp" android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="?attr/paillassonSurAccent" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <size android:width="22dp" android:height="32dp" />
+                    <solid android:color="@android:color/transparent" />
+                </shape>
+            </item>
+            <item android:width="16dp" android:height="16dp" android:gravity="center">
+                <shape android:shape="oval">
+                    <solid android:color="@color/kit_texte_attenue" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

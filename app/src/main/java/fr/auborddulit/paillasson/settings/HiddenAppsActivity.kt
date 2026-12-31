@@ -17,6 +17,7 @@ import fr.auborddulit.paillasson.data.AppEntry
 import fr.auborddulit.paillasson.data.AppRepository
 import fr.auborddulit.paillasson.data.Prefs
 import fr.auborddulit.paillasson.icons.IconProvider
+import fr.auborddulit.paillasson.kit.Kit
 
 /** Apps masquées : toutes les apps, avec un interrupteur « masquée ». Les masquées d'abord. */
 class HiddenAppsActivity : Activity() {
@@ -59,7 +60,6 @@ class HiddenAppsActivity : Activity() {
     private inner class Adapter(private val apps: List<AppEntry>) : RecyclerView.Adapter<Holder>() {
         override fun getItemCount() = apps.size
 
-        @Suppress("UseSwitchCompatOrMaterialCode")
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
             val ctx = parent.context
             // Pastille sombre : les icônes d'Arcticons sont blanches, même en thème clair.
@@ -75,7 +75,7 @@ class HiddenAppsActivity : Activity() {
                 textSize = 16f
                 setPadding(dpi(16f), 0, dpi(8f), 0)
             }
-            val toggle = Switch(ctx)
+            val toggle = Kit.switch(ctx)
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL

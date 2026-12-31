@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Interrupteur du kit graphisme : gélule pleine quand il est activé, simple contour quand il ne l'est pas.
+     Mêmes couleurs que LigneInterrupteur (kit-compose). La marge de 4 dp garde la pastille à l'écart du bord. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <size android:width="52dp" android:height="32dp" />
+            <corners android:radius="16dp" />
+            <solid android:color="?android:attr/colorAccent" />
+            <padding android:left="4dp" android:right="4dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="52dp" android:height="32dp" />
+            <corners android:radius="16dp" />
+            <solid android:color="@color/kit_fond" />
+            <stroke android:width="2dp" android:color="@color/kit_texte_attenue" />
+            <padding android:left="4dp" android:right="4dp" />
+        </shape>
+    </item>
+</selector>

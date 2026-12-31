@@ -174,14 +174,22 @@ object Kit {
         return Row(v, valueView).also { it.setValue(value) }
     }
 
-    /** Interrupteur oui / non, avec une explication facultative. Toute la ligne se touche. */
+    /** L'interrupteur seul, dessiné comme dans le kit : plein quand il est activé, en contour sinon. */
     @Suppress("UseSwitchCompatOrMaterialCode")
+    fun switch(context: Context): Switch = Switch(context).apply {
+        thumbTintList = null
+        trackTintList = null
+        trackDrawable = context.getDrawable(R.drawable.kit_interrupteur_piste)
+        thumbDrawable = context.getDrawable(R.drawable.kit_interrupteur_pastille)
+        switchMinWidth = context.dpi(52f)
+        splitTrack = false
+        showText = false
+    }
+
+    /** Interrupteur oui / non, avec une explication facultative. Toute la ligne se touche. */
     fun toggle(context: Context, title: String, sub: String?, value: Boolean, onSet: (Boolean) -> Unit): View {
-        val sw = Switch(context).apply {
+        val sw = switch(context).apply {
             isChecked = value
-            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
-            thumbTintList = ColorStateList(states, intArrayOf(onAccent(context), color(context, KitR.color.kit_texte_attenue)))
-            trackTintList = ColorStateList(states, intArrayOf(accent(context), color(context, KitR.color.kit_separateur)))
             setOnCheckedChangeListener { _, checked -> onSet(checked) }
             contentDescription = title
         }
