@@ -146,9 +146,12 @@ class Prefs(context: Context) {
         }
         set(v) = edit { putString("theme", v) }
 
-    /** Couleur d'accent du kit : systeme (couleur du téléphone) ou sarcelle, bleu, prune, cuivre, ocre, vert. */
+    /**
+     * Couleur d'accent du kit : systeme (couleur du téléphone) ou grenat, abricot, genet, sapin, torrent, gentiane.
+     * Un accent de l'ancienne palette (réglage ou sauvegarde d'avant) donne celui qui le remplace.
+     */
     var accent: String
-        get() = sp.getString("accent", null) ?: ACCENT_SYSTEM
+        get() = accentActuel(sp.getString("accent", null))
         set(v) = edit { putString("accent", v) }
 
     /**
@@ -244,6 +247,21 @@ class Prefs(context: Context) {
         const val THEME_LIGHT = "light"
         const val THEME_DARK = "dark"
         const val ACCENT_SYSTEM = "systeme"
+
+        /** Accents de l'ancienne palette du kit → ceux qui les remplacent (guide de style du kit, § 3). */
+        private val ANCIENS_ACCENTS = mapOf(
+            "sarcelle" to "torrent",
+            "bleu" to "gentiane",
+            "prune" to "grenat",
+            "cuivre" to "abricot",
+            "ocre" to "genet",
+            "vert" to "sapin",
+        )
+
+        /** Accent enregistré → accent d'aujourd'hui. Rien d'enregistré : Système. */
+        fun accentActuel(enregistre: String?): String =
+            if (enregistre == null) ACCENT_SYSTEM else ANCIENS_ACCENTS[enregistre] ?: enregistre
+
         const val DRAWER_BG_WALLPAPER = "wallpaper"
         const val DRAWER_BG_BLUR = "blur"
         const val DRAWER_BG_COLOR = "color"
